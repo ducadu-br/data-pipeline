@@ -12,7 +12,7 @@ Ingestão e camada analítica **Saipos** + **iFood** → Neon (PostgreSQL), Lamb
 
 **CD:** merge em `main` dispara deploy só da(s) Lambda(s) cujos paths mudaram (`workflow_dispatch` continua disponível). Sheets/ifood não disparam por mudanças genéricas em `utils/` (ex.: só Saipos); mudar só `.github/workflows/deploy_*.yml` não republica código.
 
-Schedulers EventBridge (AWS): `ducadu-ingest-saipos-hourly`, `ducadu-ingest-ifood-hourly`.
+Schedulers EventBridge (AWS): `ducadu-ingest-saipos-hourly`, `ducadu-ingest-ifood-hourly`, `ducadu-ingest-cashiers-daily` ([DUC-24.3](guidelines/duc-24-cashiers-schedule.md)).
 
 A pasta **`scripts/`** não é versionada — backfill e ingest pontual rodam só na máquina do operador.
 

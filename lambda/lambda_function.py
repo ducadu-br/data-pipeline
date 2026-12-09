@@ -64,6 +64,24 @@ def _schedule_retry(event: dict, function_arn: str, delay_minutes: int = 60) -> 
         print(f"[WARN] Falha ao agendar retry: {e}")
 
 
+def _emit_cashiers_error_metric(erros: int) -> None:
+    if erros <= 0:
+        return
+    try:
+        boto3.client("cloudwatch", region_name="sa-east-1").put_metric_data(
+            Namespace="Ducadu/IngestSaipos",
+            MetricData=[
+                {
+                    "MetricName": "CashiersIngestErrors",
+                    "Value": float(erros),
+                    "Unit": "Count",
+                }
+            ],
+        )
+    except Exception as e:
+        print(f"[WARN] métrica CashiersIngestErrors: {e}")
+
+
 def lambda_handler(event: dict, context) -> dict:
     print(f"[EVENT] {json.dumps(event)}")
 
@@ -93,7 +111,18 @@ def lambda_handler(event: dict, context) -> dict:
         )
         if result is None:
             return {"statusCode": 400, "body": json.dumps({"error": "SAIPOS_CONTA_ID/PWD ausentes"})}
-        ok = len(result.erros) == 0
+        n_erros = len(result.erros)
+        ok = n_erros == 0
+        if n_erros:
+            _emit_cashiers_error_metric(n_erros)
+            retry_event = {
+                "action": "ingest_cashiers",
+                "lookback_days": event.get("lookback_days") or 8,
+            }
+            if event.get("stores"):
+                retry_event["stores"] = event["stores"]
+            if context and getattr(context, "invoked_function_arn", None):
+                _schedule_retry(retry_event, context.invoked_function_arn)
         return {
             "statusCode": 200 if ok else 502,
             "body": json.dumps(
@@ -102,7 +131,7 @@ def lambda_handler(event: dict, context) -> dict:
                     "ok": ok,
                     "caixas": len(result.caixas),
                     "movs": len(result.movs),
-                    "erros": len(result.erros),
+                    "erros": n_erros,
                 }
             ),
         }

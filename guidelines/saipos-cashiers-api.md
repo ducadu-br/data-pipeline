@@ -38,7 +38,7 @@ Código: `lambda/src/saipos_account/auth.py`.
 {"action": "ingest_cashiers", "lookback_days": 8}
 ```
 
-Ingest horária de vendas: `include_cashiers` default **`false`** até upsert Neon (R9). Ativar com `"include_cashiers": true` no evento. Login em cache pelo `ttl`; `force` só na renovação. Ver [duc-24-avaliacao-seguranca.md](duc-24-avaliacao-seguranca.md).
+Ingest horária de vendas: manter `include_cashiers` **`false`** (R9). Caixas no horário próprio: scheduler `ducadu-ingest-cashiers-daily` ou invoke `ingest_cashiers` — ver [duc-24-cashiers-schedule.md](duc-24-cashiers-schedule.md). Login em cache pelo `ttl`; `force` só na renovação. Ver [duc-24-avaliacao-seguranca.md](duc-24-avaliacao-seguranca.md).
 
 `ingest_cashiers` faz pull + upsert em `app.caixa_sessao` / `app.caixa_movimento` (`lambda/src/ingest/caixa_neon.py`) após migration `025` no Neon. Sem upsert se o pull tiver `erros[]`. Requer `DATABASE_URL` na Lambda ([DUC-24](https://linear.app/ducadu/issue/DUC-24)).
 

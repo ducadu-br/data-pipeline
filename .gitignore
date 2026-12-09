@@ -14,6 +14,7 @@ local/
 secrets
 *.json
 !lambda/tests/fixtures/*.json
+!schedule-*.json
 .DS_Store
 create_success.py
 .vscode/
