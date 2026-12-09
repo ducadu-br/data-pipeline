@@ -1,7 +1,9 @@
 import time
 import random
 import requests
-from typing import Callable, Generator
+from typing import Any, Callable, Generator
+
+from src.config import DEFAULT_BACKOFF, DEFAULT_RETRIES, DEFAULT_TIMEOUT
 
 
 def fetch_paginated(
@@ -36,6 +38,19 @@ def fetch_paginated(
         time.sleep(min(0.2 + offset / 10000, 1))
 
 
+def get_json(
+    url: str,
+    *,
+    headers: dict,
+    params: dict | None = None,
+    timeout: int = DEFAULT_TIMEOUT,
+    retries: int = DEFAULT_RETRIES,
+    backoff: int = DEFAULT_BACKOFF,
+) -> Any:
+    """GET com retry; URL pronta (ex. LoopBack ?filter=) ou params opcionais."""
+    return _fetch_with_retry(url, headers, params or {}, timeout, retries, backoff, offset=0)
+
+
 def _fetch_with_retry(
     url: str,
     headers: dict,
@@ -44,7 +59,7 @@ def _fetch_with_retry(
     retries: int,
     backoff: int,
     offset: int,
-) -> list:
+) -> Any:
     last_exc: Exception | None = None
 
     for attempt in range(1, retries + 1):
@@ -69,7 +84,7 @@ def _fetch_with_retry(
                 print(f"[RETRY] offset={offset} attempt={attempt}/{retries} aguardando {wait:.1f}s — HTTP {status}")
                 time.sleep(wait)
             else:
-                raise Exception(f"[ERROR] HTTP {status} offset={offset}: {e}") from e
+                raise
 
         except requests.exceptions.RequestException as e:
             raise Exception(f"[ERROR] Request falhou offset={offset}: {e}") from e

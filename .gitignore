@@ -13,6 +13,7 @@ lambda/ifood_lambda_env.json
 local/
 secrets
 *.json
+!lambda/tests/fixtures/*.json
 .DS_Store
 create_success.py
 .vscode/

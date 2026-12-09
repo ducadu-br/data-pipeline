@@ -58,6 +58,7 @@ TOKEN_BARRA = os.getenv("TOKEN_BARRA")
 TOKEN_TIJUCA = os.getenv("TOKEN_TIJUCA")
 TOKEN_LEBLON = os.getenv("TOKEN_LEBLON")
 
+
 # --------------------------------------------------
 # API URLS
 # --------------------------------------------------
@@ -65,6 +66,15 @@ API_SALES = "https://data.saipos.io/v1/search_sales"
 API_SALES_ITEMS = "https://data.saipos.io/v1/sales_items"
 API_SALES_STATUS_HISTORIES = "https://data.saipos.io/v1/sales_status_histories"
 API_INVENTORY_MOVEMENTS = "https://data.saipos.io/v1/search_ingredient_movement"
+# LoopBack da conta Saipos (mesma API do artifact Frente de Caixa)
+API_SAIPOS_ACCOUNT = "https://api.saipos.com/v1"
+
+STORE_SAIPOS_IDS: dict[str, int] = {
+    "barra": 11018,
+    "botafogo": 5378,
+    "tijuca": 48268,
+    "leblon": 89235,
+}
 
 # --------------------------------------------------
 # PAGINATION DEFAULTS

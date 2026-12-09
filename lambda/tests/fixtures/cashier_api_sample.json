@@ -1,0 +1,33 @@
+[
+  {
+    "id_store_cashier": 9900001,
+    "opened_at": "2099-01-15T12:00:00.000Z",
+    "closed_at": "2099-01-16T01:00:00.000Z",
+    "open_notes": "obs abertura teste",
+    "close_notes": "obs fechamento teste",
+    "notes_revision": "",
+    "user": { "full_name": "Colaborador Teste", "first_name": "Teste" },
+    "cashier_pay_types": [
+      {
+        "id_store_payment_type": 1,
+        "cash_value": 100.0,
+        "expected_value": 250.0
+      }
+    ],
+    "cashiers_transactions": [
+      {
+        "id_store_cashier_transaction": 880001,
+        "created_at": "2099-01-15T12:00:00.000Z",
+        "transaction_value": 200.0,
+        "id_store_payment_type": 1
+      },
+      {
+        "id_store_cashier_transaction": 880002,
+        "created_at": "2099-01-15T15:30:00.000Z",
+        "transaction_value": -30.0,
+        "notes": "retirada exemplo",
+        "id_store_fin_transaction": 770001
+      }
+    ]
+  }
+]

@@ -3,7 +3,14 @@ from datetime import datetime
 from src.config import STORE_TOKENS, build_headers
 
 
-def main(start_date: datetime, end_date: datetime, incremental: bool = True, stores: list[str] | None = None) -> None:
+def main(
+    start_date: datetime,
+    end_date: datetime,
+    incremental: bool = True,
+    stores: list[str] | None = None,
+    *,
+    include_cashiers: bool = False,
+) -> None:
     # Importações locais para evitar circular import e manter o módulo leve no cold start
     # from src.ingest.inventory import main as ingest_inventory
     from src.ingest.sales import main as ingest_sales
@@ -53,4 +60,13 @@ def main(start_date: datetime, end_date: datetime, incremental: bool = True, sto
             headers=headers,
             store=store,
             incremental=incremental,
+        )
+
+    if include_cashiers:
+        from src.ingest.cashiers import main as ingest_cashiers
+
+        ingest_cashiers(
+            opened_from=start_date.date(),
+            opened_to=end_date.date(),
+            stores=stores,
         )

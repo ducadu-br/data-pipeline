@@ -4,6 +4,7 @@ import boto3
 from datetime import datetime, date, time, timedelta, timezone
 
 from src.ingest.ingest_job import main
+from src.utils.event_bool import event_bool
 
 
 def _parse_event(event: dict) -> tuple[datetime, datetime, bool, list[str] | None]:
@@ -66,16 +67,66 @@ def _schedule_retry(event: dict, function_arn: str, delay_minutes: int = 60) -> 
 def lambda_handler(event: dict, context) -> dict:
     print(f"[EVENT] {json.dumps(event)}")
 
+    if event.get("action") == "probe_cashiers":
+        from src.saipos_account.cashiers import probe_cashiers_auth, probe_report_ok, public_probe_report
+
+        report = probe_cashiers_auth()
+        ok_all = probe_report_ok(report)
+        public = public_probe_report(report)
+        print(f"[PROBE-CASHIERS] ok={ok_all} stores={len(public)}")
+        return {
+            "statusCode": 200 if ok_all else 502,
+            "body": json.dumps({"probe": "cashiers", "ok": ok_all, "stores": public}),
+        }
+
+    if event.get("action") == "ingest_cashiers":
+        try:
+            start_date, end_date, _, stores = _parse_event(event)
+        except ValueError as e:
+            return {"statusCode": 400, "body": json.dumps({"error": str(e)})}
+        from src.ingest.cashiers import main as ingest_cashiers
+
+        result = ingest_cashiers(
+            opened_from=start_date.date(),
+            opened_to=end_date.date(),
+            stores=stores,
+        )
+        if result is None:
+            return {"statusCode": 400, "body": json.dumps({"error": "SAIPOS_CONTA_ID/PWD ausentes"})}
+        ok = len(result.erros) == 0
+        return {
+            "statusCode": 200 if ok else 502,
+            "body": json.dumps(
+                {
+                    "action": "ingest_cashiers",
+                    "ok": ok,
+                    "caixas": len(result.caixas),
+                    "movs": len(result.movs),
+                    "erros": len(result.erros),
+                }
+            ),
+        }
+
     try:
         start_date, end_date, incremental, stores = _parse_event(event)
     except ValueError as e:
         print(f"[ERROR] Parâmetro inválido: {e}")
         return {"statusCode": 400, "body": json.dumps({"error": str(e)})}
 
-    print(f"[CONFIG] start={start_date.date()} end={end_date.date()} incremental={incremental} stores={stores or 'all'}")
+    include_cashiers = event_bool(event.get("include_cashiers"), default=False)
+    print(
+        f"[CONFIG] start={start_date.date()} end={end_date.date()} incremental={incremental} "
+        f"stores={stores or 'all'} include_cashiers={include_cashiers}"
+    )
 
     try:
-        main(start_date=start_date, end_date=end_date, incremental=incremental, stores=stores)
+        main(
+            start_date=start_date,
+            end_date=end_date,
+            incremental=incremental,
+            stores=stores,
+            include_cashiers=include_cashiers,
+        )
         return {
             "statusCode": 200,
             "body": json.dumps({
