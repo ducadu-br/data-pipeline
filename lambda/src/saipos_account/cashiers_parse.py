@@ -114,7 +114,9 @@ def parse_cashier_row(c: dict, loja: str, cats: dict[int, str]) -> tuple[list, l
         else:
             tipo = "Retirada" if val < 0 else "Reforço"
         fin_id = t.get("id_store_fin_transaction")
-        cat = cats.get(fin_id, "") if fin_id else ""
+        cat = ""
+        if fin_id is not None:
+            cat = cats.get(int(fin_id), "")
         mov_lines.append(
             [
                 str(t["id_store_cashier_transaction"]),

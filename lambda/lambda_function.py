@@ -67,10 +67,10 @@ def lambda_handler(event: dict, context) -> dict:
     print(f"[EVENT] {json.dumps(event)}")
 
     if event.get("action") == "probe_cashiers":
-        from src.saipos_account.cashiers import probe_cashiers_auth
+        from src.saipos_account.cashiers import probe_cashiers_auth, probe_report_ok
 
         report = probe_cashiers_auth()
-        ok_all = all(r.get("ok") for r in report if r.get("error") != "no_token")
+        ok_all = probe_report_ok(report)
         print(f"[PROBE-CASHIERS] {json.dumps(report)}")
         return {
             "statusCode": 200 if ok_all else 502,

@@ -11,7 +11,7 @@ import requests
 
 from src.config import API_SAIPOS_ACCOUNT, STORE_SAIPOS_IDS, STORE_TOKENS, build_headers
 from src.saipos_account import cashiers_parse as parse
-from src.saipos_account.http import get_json
+from src.utils.http import get_json
 
 _CHUNK = 100
 
@@ -28,6 +28,13 @@ class CashiersPullResult:
     caixas: list[list]
     movs: list[list]
     erros: list[list]
+
+
+def probe_report_ok(report: list[dict]) -> bool:
+    tested = [r for r in report if r.get("error") != "no_token"]
+    if not tested:
+        return False
+    return all(r.get("ok") for r in tested)
 
 
 def _filter_url(store_id: int, resource: str, filter_obj: dict) -> str:
@@ -57,6 +64,7 @@ def _month_ranges(ini: date, fim: date) -> list[tuple[str, str]]:
 def _fetch_fin_categories(store_id: int, headers: dict, fin_ids: list[int]) -> dict[int, str]:
     if not fin_ids:
         return {}
+    fin_ids = sorted(set(fin_ids))
     rel_rows: list[dict] = []
     cat_rows: list[dict] = []
     for i in range(0, len(fin_ids), _CHUNK):
@@ -107,7 +115,7 @@ def fetch_store_cashiers(
         for c in data or []:
             for t in c.get("cashiers_transactions") or []:
                 fid = t.get("id_store_fin_transaction")
-                if fid:
+                if fid is not None:
                     fin_ids.append(int(fid))
 
         try:
@@ -144,18 +152,26 @@ def probe_cashiers_auth(stores: dict[str, str | None] | None = None) -> list[dic
         url = f"{API_SAIPOS_ACCOUNT}/stores/{store_id}/cashiers?filter={q}"
         headers = build_headers(token)
         try:
-            r = requests.get(url, headers=headers, timeout=15)
-            preview = (r.text or "")[:120] if r.status_code != 200 else None
-            count = 0
-            if r.status_code == 200 and r.text:
-                count = len(r.json())
+            data = get_json(url, headers=headers)
             results.append(
                 {
                     "store": store_key,
                     "store_id": store_id,
-                    "ok": r.status_code == 200,
-                    "status": r.status_code,
-                    "count": count,
+                    "ok": True,
+                    "status": 200,
+                    "count": len(data) if isinstance(data, list) else 0,
+                }
+            )
+        except requests.HTTPError as e:
+            status = e.response.status_code if e.response is not None else 0
+            preview = (e.response.text or "")[:120] if e.response is not None else None
+            results.append(
+                {
+                    "store": store_key,
+                    "store_id": store_id,
+                    "ok": False,
+                    "status": status,
+                    "count": 0,
                     "hint": preview,
                 }
             )
