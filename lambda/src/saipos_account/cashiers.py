@@ -10,6 +10,7 @@ from urllib.parse import quote
 import requests
 
 from src.config import API_SAIPOS_ACCOUNT, STORE_SAIPOS_IDS, STORE_TOKENS, build_headers
+from src.saipos_account.auth import account_api_headers, load_conta_credentials, login_account
 from src.saipos_account import cashiers_parse as parse
 from src.utils.http import get_json
 
@@ -132,9 +133,21 @@ def fetch_store_cashiers(
     return CashiersPullResult(caixas=caixas, movs=movs, erros=erros)
 
 
+def _resolve_account_token() -> str | None:
+    email, pwd = load_conta_credentials()
+    if not email or not pwd:
+        return None
+    return login_account(email=email, password=pwd).token
+
+
 def probe_cashiers_auth(stores: dict[str, str | None] | None = None) -> list[dict]:
     """Spike 24.0: GET mínima por loja (mês corrente)."""
-    pairs = stores if stores is not None else STORE_TOKENS
+    account_token = _resolve_account_token() if stores is None else None
+    use_account = account_token is not None
+    if use_account:
+        pairs = {k: account_token for k in STORE_TOKENS}
+    else:
+        pairs = stores if stores is not None else STORE_TOKENS
     today = date.today()
     ini = today.replace(day=1).isoformat()
     filt = parse.cashiers_filter(ini, today.isoformat())
@@ -150,7 +163,7 @@ def probe_cashiers_auth(stores: dict[str, str | None] | None = None) -> list[dic
             results.append({"store": store_key, "store_id": store_id, "ok": False, "error": "no_token"})
             continue
         url = f"{API_SAIPOS_ACCOUNT}/stores/{store_id}/cashiers?filter={q}"
-        headers = build_headers(token)
+        headers = account_api_headers(token) if use_account else build_headers(token)
         try:
             data = get_json(url, headers=headers)
             results.append(

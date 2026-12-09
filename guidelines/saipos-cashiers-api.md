@@ -25,7 +25,10 @@ python -c "import json; from src.saipos_account.cashiers import probe_cashiers_a
 ```
 
 - **200** em todas as lojas com token → seguir 24.1 (Neon + ingest).
-- **401/403** → tokens `data.saipos.io` **não** autorizam `api.saipos.com` (validado 2026-12-09 com `TOKEN_BOTAFOGO` / `TOKEN_LEBLON` → **403**). Pedir à TI credencial de conta (sessão `conta.saipos.com` / JWT LoopBack).
+- **TOKEN_*** (`data.saipos.io`) → **403** em `api.saipos.com`.
+- **Conta Saipos** (usuário do PDV): `POST https://api.saipos.com/v1/users/login` com `email`, `password`, **`force: true`** (derruba sessão “já logado” do browser) e headers `Origin: https://conta.saipos.com`. Resposta `id` = access token (~15 dias `ttl`).
+- GET cashiers: header **`Authorization: <id>`** (sem `Bearer`) + mesmos headers de browser. Um login lê as 4 lojas.
+- Local/Lambda: `SAIPOS_CONTA_ID` + `SAIPOS_CONTA_PWD` (Secrets Manager em prod; **não** commitar). Script: `python probe_saipos_conta_login.py`.
 
 Validação de schema (fixture + GET quando houver token de conta):
 
