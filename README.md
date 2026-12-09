@@ -10,7 +10,7 @@ Ingestão e camada analítica **Saipos** + **iFood** → Neon (PostgreSQL), Lamb
 
 **CI:** [test_saipos.yml](.github/workflows/test_saipos.yml) roda em push (qualquer branch) e em PR quando `lambda/**` muda.
 
-**CD:** merge em `main` dispara deploy só da(s) Lambda(s) cujos paths mudaram (`workflow_dispatch` continua disponível para rodar manualmente).
+**CD:** merge em `main` dispara deploy só da(s) Lambda(s) cujos paths mudaram (`workflow_dispatch` continua disponível). Sheets/ifood não disparam por mudanças genéricas em `utils/` (ex.: só Saipos); mudar só `.github/workflows/deploy_*.yml` não republica código.
 
 Schedulers EventBridge (AWS): `ducadu-ingest-saipos-hourly`, `ducadu-ingest-ifood-hourly`.
 

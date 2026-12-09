@@ -9,10 +9,10 @@ on:
       - 'lambda/requirements.txt'
       - 'lambda/src/config.py'
       - 'lambda/src/db.py'
-      - 'lambda/src/utils/**'
+      - 'lambda/src/utils/dates.py'
+      - 'lambda/src/utils/storage.py'
       - 'lambda/src/ifood/**'
       - 'lambda/src/ingest/ifood.py'
-      - '.github/workflows/deploy_ifood.yml'
 
 jobs:
   deploy:

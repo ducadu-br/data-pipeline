@@ -18,7 +18,6 @@ on:
       - 'lambda/src/ingest/inventory.py'
       - 'lambda/src/ingest/cashiers.py'
       - 'lambda/src/core/**'
-      - '.github/workflows/deploy_saipos.yml'
 
 jobs:
   deploy:

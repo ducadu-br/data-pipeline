@@ -7,11 +7,8 @@ on:
     paths:
       - 'lambda/lambda_sheets_function.py'
       - 'lambda/requirements.txt'
-      - 'lambda/src/config.py'
       - 'lambda/src/db.py'
-      - 'lambda/src/utils/**'
       - 'lambda/src/ingest/sheets.py'
-      - '.github/workflows/deploy_sheets.yml'
 
 jobs:
   deploy:
@@ -57,10 +54,13 @@ jobs:
 
       - name: Deploy to AWS Lambda
         run: |
+          # Zip > ~70 MB não passa em update-function-code direto; via S3 (como ingest-saipos).
+          aws s3 cp lambda_sheets.zip s3://ducadu-landing/deploy/lambda_sheets.zip
           aws lambda update-function-code \
             --region sa-east-1 \
             --function-name sheets-ingest \
-            --zip-file fileb://lambda_sheets.zip
+            --s3-bucket ducadu-landing \
+            --s3-key deploy/lambda_sheets.zip
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
