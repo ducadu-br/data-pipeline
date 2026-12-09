@@ -1,0 +1,62 @@
+name: Deploy iFood Lambda (dev)
+
+# DUC-110 — só ingest_ifood-dev; produção em deploy_ifood.yml na main.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lambda
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          rm -rf package
+          pip install \
+            --platform manylinux2014_x86_64 \
+            --python-version 3.11 \
+            --implementation cp \
+            --only-binary=:all: \
+            --target package \
+            -r requirements.txt
+
+      - name: Download cloudflared
+        run: |
+          curl -L --fail \
+            "https://github.com/cloudflare/cloudflared/releases/download/2024.12.2/cloudflared-linux-amd64" \
+            -o package/cloudflared
+          chmod +x package/cloudflared
+
+      - name: Copy source
+        run: |
+          cp -r src package/
+          cp lambda_ifood_function.py package/
+
+      - name: Create zip
+        run: |
+          cd package
+          zip -r ../lambda_ifood.zip .
+
+      - name: Deploy to ingest_ifood-dev
+        run: |
+          aws s3 cp lambda_ifood.zip s3://ducadu-landing/deploy/lambda_ifood_dev.zip
+          aws lambda update-function-code \
+            --region sa-east-1 \
+            --function-name ingest_ifood-dev \
+            --s3-bucket ducadu-landing \
+            --s3-key deploy/lambda_ifood_dev.zip
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: sa-east-1

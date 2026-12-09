@@ -9,6 +9,7 @@ on:
       - 'lambda/requirements.txt'
       - 'lambda/src/config.py'
       - 'lambda/src/db.py'
+      - 'lambda/src/ingest_guard.py'
       - 'lambda/src/utils/dates.py'
       - 'lambda/src/utils/storage.py'
       - 'lambda/src/ifood/**'
