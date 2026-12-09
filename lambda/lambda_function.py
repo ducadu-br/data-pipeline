@@ -4,6 +4,7 @@ import boto3
 from datetime import datetime, date, time, timedelta, timezone
 
 from src.ingest.ingest_job import main
+from src.ingest_guard import validate_neon_target
 from src.utils.event_bool import event_bool
 
 
@@ -83,6 +84,7 @@ def _emit_cashiers_error_metric(erros: int) -> None:
 
 
 def lambda_handler(event: dict, context) -> dict:
+    validate_neon_target()
     print(f"[EVENT] {json.dumps(event)}")
 
     if event.get("action") == "probe_cashiers":

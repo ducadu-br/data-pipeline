@@ -14,6 +14,8 @@ Ingestão e camada analítica **Saipos** + **iFood** → Neon (PostgreSQL), Lamb
 
 Schedulers EventBridge (AWS): `ducadu-ingest-saipos-hourly`, `ducadu-ingest-ifood-hourly`, `ducadu-ingest-cashiers-daily` ([DUC-24.3](guidelines/duc-24-cashiers-schedule.md)).
 
+**Dev (DUC-71):** Lambda `ingest-saipos-dev` grava no Neon de dev — [guidelines/duc-71-ingest-dev.md](guidelines/duc-71-ingest-dev.md). Deploy código: Actions **Deploy Saipos Lambda (dev)**.
+
 A pasta **`scripts/`** não é versionada — backfill e ingest pontual rodam só na máquina do operador.
 
 App consumidor: [sistema-unico-ducadu](https://github.com/ducadu-br/sistema-unico-ducadu) (repo separado).

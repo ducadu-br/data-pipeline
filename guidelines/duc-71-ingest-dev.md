@@ -1,0 +1,55 @@
+# DUC-71 — ingestão de dados só no Neon de dev
+
+## Problema
+
+O **Sistema Único dev** (`ducadu-sistema-app-dev` + branch Neon **dev**) já está isolado de produção (SharePoint `_AMBIENTE_DEV`, usuários seed, etc.). As Lambdas **data-pipeline** (`ingest-saipos`, `ingest_ifood`, `sheets-ingest`) gravavam apenas em `DATABASE_URL` de **produção**. Views como `app.v_vendas_itens_dia` e tabelas `app.caixa_*` no staging ficavam vazias até copiar amostras à mão.
+
+## Solução (fase 1 — Saipos)
+
+| Peça | Produção | Dev |
+|------|----------|-----|
+| Lambda | `ingest-saipos` | **`ingest-saipos-dev`** |
+| `DATABASE_URL` | Neon prod | Connection string do **branch dev** |
+| `INGEST_AMBIENTE` | `prod` (default) | **`dev`** |
+| EventBridge | horário + caixas diário | **nenhum** (invoke manual) |
+| APIs externas | Saipos / conta | **mesmas credenciais** (somente leitura; escrita só no Neon dev) |
+
+Guarda no código: `validate_neon_target()` recusa `INGEST_AMBIENTE=dev` com endpoint `ep-ancient-haze-acllxf1k`.
+
+### Bootstrap (uma vez)
+
+```powershell
+cd data-pipeline/lambda
+# DATABASE_URL_DEV em ../.env.dev ou ../../sistema-unico-ducadu/.env.dev
+.\bootstrap_ingest_saipos_dev.ps1
+```
+
+### Deploy de código na dev
+
+GitHub Actions → **Deploy Saipos Lambda (dev)** (`workflow_dispatch`) — publica em `ingest-saipos-dev` sem tocar `ingest-saipos`.
+
+### Smoke no staging
+
+Depois de migrations `019`/`020`/`025` no Neon dev:
+
+```json
+{"action": "ingest_cashiers", "lookback_days": 3}
+```
+
+```bash
+aws lambda invoke --region sa-east-1 --function-name ingest-saipos-dev \
+  --cli-read-timeout 300 --payload file://invoke-cashiers-smoke.json out.json
+```
+
+Conferir `app.caixa_sessao` no dev e a tela **Frente de Caixa** em `sistema.lucaseleal.com.br`.
+
+## Fase 2 (backlog DUC-71)
+
+- `ingest_ifood-dev` / `sheets-ingest-dev` ou flag homologação iFood só em dev
+- Secret `DATABASE_URL_DEV` no repo **data-pipeline** para o workflow de deploy dev
+- Opcional: scheduler **desligado** que só existe em prod (já garantido por função separada)
+
+## Ver também
+
+- [sistema-unico-ducadu/docs/duc-71-integracoes-pipeline-dev.md](https://github.com/ducadu-br/sistema-unico-ducadu/blob/main/docs/duc-71-integracoes-pipeline-dev.md)
+- `lambda/README.md` (ambiente dev) no sistema-unico
