@@ -4,6 +4,7 @@ import boto3
 from datetime import datetime, date, time, timedelta, timezone
 
 from src.ingest.ingest_job import main
+from src.utils.event_bool import event_bool
 
 
 def _parse_event(event: dict) -> tuple[datetime, datetime, bool, list[str] | None]:
@@ -92,11 +93,13 @@ def lambda_handler(event: dict, context) -> dict:
         )
         if result is None:
             return {"statusCode": 400, "body": json.dumps({"error": "SAIPOS_CONTA_ID/PWD ausentes"})}
+        ok = len(result.erros) == 0
         return {
-            "statusCode": 200,
+            "statusCode": 200 if ok else 502,
             "body": json.dumps(
                 {
                     "action": "ingest_cashiers",
+                    "ok": ok,
                     "caixas": len(result.caixas),
                     "movs": len(result.movs),
                     "erros": len(result.erros),
@@ -110,7 +113,7 @@ def lambda_handler(event: dict, context) -> dict:
         print(f"[ERROR] Parâmetro inválido: {e}")
         return {"statusCode": 400, "body": json.dumps({"error": str(e)})}
 
-    include_cashiers = bool(event.get("include_cashiers", False))
+    include_cashiers = event_bool(event.get("include_cashiers"), default=False)
     print(
         f"[CONFIG] start={start_date.date()} end={end_date.date()} incremental={incremental} "
         f"stores={stores or 'all'} include_cashiers={include_cashiers}"

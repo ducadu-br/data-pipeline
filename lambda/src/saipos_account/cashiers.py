@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from typing import Any
 from datetime import date, timedelta
 from urllib.parse import quote
 
@@ -14,13 +15,15 @@ from src.saipos_account import cashiers_parse as parse
 from src.saipos_account.auth import (
     account_api_headers,
     get_account_access_token,
+    get_json_account_authed,
     load_conta_credentials,
 )
-from src.saipos_account.http_account import get_json_account
+from src.utils.http import get_json as get_json_data_api
 from src.saipos_account.schema import validate_cashiers_response
 
 _CHUNK = 100
 _PAGE_SIZE = 100
+_MAX_CASHIER_PAGES = 50
 
 _STORE_LABEL = {
     "barra": "BARRA",
@@ -79,19 +82,34 @@ def _fetch_cashiers_page(
     store_id: int,
     opened_from: str,
     opened_to: str,
-    headers: dict,
+    *,
+    use_account_auth: bool,
+    headers: dict | None = None,
 ) -> list[dict]:
     out: list[dict] = []
     skip = 0
+    prev_first_id: int | None = None
+    page = 0
     while True:
+        page += 1
+        if page > _MAX_CASHIER_PAGES:
+            raise RuntimeError(f"cashiers pagination exceeded {_MAX_CASHIER_PAGES} pages")
         filt = parse.cashiers_filter(opened_from, opened_to, limit=_PAGE_SIZE, skip=skip)
         url = _filter_url(store_id, "cashiers", filt)
-        data = get_json_account(url, headers=headers)
+        if use_account_auth:
+            data = get_json_account_authed(url)
+        else:
+            data = get_json_data_api(url, headers=headers or {})
         if not isinstance(data, list):
             raise RuntimeError("cashiers response is not a list")
         errs = validate_cashiers_response(data)
         if errs:
             raise RuntimeError(f"cashiers schema invalid: {errs[:3]}")
+        if data:
+            first_id = data[0].get("id_store_cashier")
+            if skip > 0 and first_id is not None and first_id == prev_first_id:
+                raise RuntimeError("cashiers pagination stuck (skip ignored by API)")
+            prev_first_id = first_id
         out.extend(data)
         if len(data) < _PAGE_SIZE:
             break
@@ -99,7 +117,19 @@ def _fetch_cashiers_page(
     return out
 
 
-def _fetch_fin_categories(store_id: int, headers: dict, fin_ids: list[int]) -> dict[int, str]:
+def _account_get_json(url: str, *, use_account_auth: bool, headers: dict | None) -> Any:
+    if use_account_auth:
+        return get_json_account_authed(url)
+    return get_json_data_api(url, headers=headers or {})
+
+
+def _fetch_fin_categories(
+    store_id: int,
+    fin_ids: list[int],
+    *,
+    use_account_auth: bool,
+    headers: dict | None = None,
+) -> dict[int, str]:
     if not fin_ids:
         return {}
     fin_ids = sorted(set(fin_ids))
@@ -108,7 +138,7 @@ def _fetch_fin_categories(store_id: int, headers: dict, fin_ids: list[int]) -> d
     for i in range(0, len(fin_ids), _CHUNK):
         ch = fin_ids[i : i + _CHUNK]
         url = _filter_url(store_id, "store_fin_transactions", parse.fin_transactions_filter(ch))
-        rel_rows.extend(get_json_account(url, headers=headers) or [])
+        rel_rows.extend(_account_get_json(url, use_account_auth=use_account_auth, headers=headers) or [])
 
     rel_ids = {r.get("id_store_fin_trans_relation") for r in rel_rows if r.get("id_store_fin_trans_relation")}
     rids = sorted(rel_ids)
@@ -119,7 +149,7 @@ def _fetch_fin_categories(store_id: int, headers: dict, fin_ids: list[int]) -> d
             "store_fin_transactions",
             parse.fin_transactions_with_category_filter(ch),
         )
-        cat_rows.extend(get_json_account(url, headers=headers) or [])
+        cat_rows.extend(_account_get_json(url, use_account_auth=use_account_auth, headers=headers) or [])
 
     return parse.fin_categories_from_batches(rel_rows, cat_rows, fin_ids)
 
@@ -129,7 +159,8 @@ def fetch_store_cashiers(
     *,
     opened_from: date,
     opened_to: date,
-    headers: dict,
+    headers: dict | None = None,
+    use_account_auth: bool = True,
 ) -> CashiersPullResult:
     store_id = STORE_SAIPOS_IDS[store_key]
     loja = _STORE_LABEL[store_key]
@@ -139,7 +170,9 @@ def fetch_store_cashiers(
 
     for a, b in _month_ranges(opened_from, opened_to):
         try:
-            data = _fetch_cashiers_page(store_id, a, b, headers)
+            data = _fetch_cashiers_page(
+                store_id, a, b, use_account_auth=use_account_auth, headers=headers
+            )
         except requests.HTTPError as e:
             erros.append([loja, a, e.response.status_code if e.response is not None else "http"])
             continue
@@ -155,7 +188,9 @@ def fetch_store_cashiers(
                     fin_ids.append(int(fid))
 
         try:
-            cats = _fetch_fin_categories(store_id, headers, fin_ids)
+            cats = _fetch_fin_categories(
+                store_id, fin_ids, use_account_auth=use_account_auth, headers=headers
+            )
         except Exception as e:
             erros.append([loja, a, f"categorias {e}"])
             cats = {}
@@ -203,7 +238,7 @@ def probe_cashiers_auth(stores: dict[str, str | None] | None = None) -> list[dic
         headers = account_api_headers(token) if use_account else build_headers(token)
         try:
             if use_account:
-                data = get_json_account(url, headers=headers)
+                data = get_json_account_authed(url)
             else:
                 from src.utils.http import get_json
 

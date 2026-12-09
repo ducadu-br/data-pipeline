@@ -1,4 +1,4 @@
-"""HTTP GET api.saipos.com — host fixo, sem redirect."""
+"""HTTP api.saipos.com — host fixo, sem redirect, retry 429/5xx."""
 
 from __future__ import annotations
 
@@ -45,7 +45,12 @@ def get_json_account(
             if attempt >= retries:
                 break
             time.sleep(backoff * attempt + random.uniform(0, 1))
-        except requests.exceptions.HTTPError:
+        except requests.exceptions.HTTPError as e:
+            status = e.response.status_code if e.response is not None else 0
+            if status in (429, 502, 503, 504) and attempt < retries:
+                last_exc = e
+                time.sleep(backoff * attempt + random.uniform(0, 1))
+                continue
             raise
     raise RuntimeError(f"GET account API failed after {retries} attempts: {last_exc}") from last_exc
 
