@@ -1,0 +1,1 @@
+"""Cliente api.saipos.com (sessão/conta), distinto de data.saipos.io."""
