@@ -26,7 +26,7 @@ Relatório completo: [avaliacao-seguranca.md](avaliacao-seguranca.md) (R9, R18).
 
 - Cache por processo: cold start ou segunda Lambda simultânea pode refazer login; com sessão ocupada o retry usa `force` e invalida o outro container até o ttl local expirar.
 - Categorias financeiras (`store_fin_transactions`): paginação por chunk de ids (100), sem teto de páginas no endpoint de categoria.
-- Upsert Neon, `Decimal` no banco e desenho transacional (R9) ainda não implementados.
+- Upsert Neon (24.2) em transação por invoke; sem remoção de movimentos que sumiram da API; `Decimal` no banco (UI/API) ainda pendente.
 
 ## Pendente (fora do escopo desta PR / pós-upsert)
 
