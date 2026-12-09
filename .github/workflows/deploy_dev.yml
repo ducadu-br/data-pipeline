@@ -1,0 +1,112 @@
+name: Deploy dev
+
+# DUC-110 — ingest-saipos-dev e ingest_ifood-dev (manual; não altera produção).
+# Use workflow from = branch a publicar. Não há Neon migrations aqui (sistema-unico aplica sql/).
+
+on:
+  workflow_dispatch:
+    inputs:
+      saipos:
+        description: Publicar ingest-saipos-dev
+        type: boolean
+        default: true
+      ifood:
+        description: Publicar ingest_ifood-dev
+        type: boolean
+        default: true
+
+concurrency:
+  group: deploy-pipeline-dev
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: sa-east-1
+  CLOUDFLARED_VERSION: "2024.12.2"
+
+jobs:
+  package:
+    if: inputs.saipos || inputs.ifood
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lambda
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          rm -rf package
+          pip install \
+            --platform manylinux2014_x86_64 \
+            --python-version 3.11 \
+            --implementation cp \
+            --only-binary=:all: \
+            --target package \
+            -r requirements.txt
+
+      - name: Download cloudflared
+        run: |
+          curl -L --fail \
+            "https://github.com/cloudflare/cloudflared/releases/download/${CLOUDFLARED_VERSION}/cloudflared-linux-amd64" \
+            -o package/cloudflared
+          chmod +x package/cloudflared
+
+      - name: Copy handlers and source
+        run: |
+          cp -r src package/
+          cp lambda_function.py lambda_ifood_function.py package/
+
+      - name: Create zip
+        run: |
+          cd package
+          zip -r ../lambda_bundle.zip .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lambda-bundle-dev
+          path: lambda/lambda_bundle.zip
+          retention-days: 1
+
+  deploy-saipos-dev:
+    needs: package
+    if: inputs.saipos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: lambda-bundle-dev
+      - name: Deploy ingest-saipos-dev
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ${{ env.AWS_REGION }}
+        run: |
+          aws s3 cp lambda_bundle.zip s3://ducadu-landing/deploy/lambda_saipos_dev.zip
+          aws lambda update-function-code \
+            --function-name ingest-saipos-dev \
+            --s3-bucket ducadu-landing \
+            --s3-key deploy/lambda_saipos_dev.zip
+
+  deploy-ifood-dev:
+    needs: package
+    if: inputs.ifood
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: lambda-bundle-dev
+      - name: Deploy ingest_ifood-dev
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ${{ env.AWS_REGION }}
+        run: |
+          aws s3 cp lambda_bundle.zip s3://ducadu-landing/deploy/lambda_ifood_dev.zip
+          aws lambda update-function-code \
+            --function-name ingest_ifood-dev \
+            --s3-bucket ducadu-landing \
+            --s3-key deploy/lambda_ifood_dev.zip
