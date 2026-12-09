@@ -1,0 +1,189 @@
+name: Deploy prod
+
+# CD produção: ingest-saipos, ingest_ifood, sheets-ingest (paths-filter ou dispatch manual).
+# Substitui deploy_saipos / deploy_ifood / deploy_sheets.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "lambda/**"
+      - ".github/workflows/deploy_prod.yml"
+
+concurrency:
+  group: deploy-pipeline-prod
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: sa-east-1
+  CLOUDFLARED_VERSION: "2024.12.2"
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      shared: ${{ steps.f.outputs.shared }}
+      saipos: ${{ steps.f.outputs.saipos }}
+      ifood: ${{ steps.f.outputs.ifood }}
+      sheets: ${{ steps.f.outputs.sheets }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: f
+        with:
+          filters: |
+            shared:
+              - lambda/requirements.txt
+              - lambda/src/config.py
+              - lambda/src/db.py
+              - lambda/src/ingest_guard.py
+            saipos:
+              - lambda/lambda_function.py
+              - lambda/src/utils/**
+              - lambda/src/saipos_account/**
+              - lambda/src/ingest/ingest_job.py
+              - lambda/src/ingest/sales.py
+              - lambda/src/ingest/sales_items.py
+              - lambda/src/ingest/sales_status_histories.py
+              - lambda/src/ingest/inventory.py
+              - lambda/src/ingest/cashiers.py
+              - lambda/src/ingest/caixa_neon.py
+              - lambda/src/core/**
+            ifood:
+              - lambda/lambda_ifood_function.py
+              - lambda/src/utils/dates.py
+              - lambda/src/utils/storage.py
+              - lambda/src/ifood/**
+              - lambda/src/ingest/ifood.py
+            sheets:
+              - lambda/lambda_sheets_function.py
+              - lambda/src/ingest/sheets.py
+
+  package:
+    needs: changes
+    if: |
+      github.event_name == 'workflow_dispatch' ||
+      needs.changes.outputs.shared == 'true' ||
+      needs.changes.outputs.saipos == 'true' ||
+      needs.changes.outputs.ifood == 'true' ||
+      needs.changes.outputs.sheets == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lambda
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          rm -rf package
+          pip install \
+            --platform manylinux2014_x86_64 \
+            --python-version 3.11 \
+            --implementation cp \
+            --only-binary=:all: \
+            --target package \
+            -r requirements.txt
+
+      - name: Download cloudflared
+        run: |
+          curl -L --fail \
+            "https://github.com/cloudflare/cloudflared/releases/download/${CLOUDFLARED_VERSION}/cloudflared-linux-amd64" \
+            -o package/cloudflared
+          chmod +x package/cloudflared
+
+      - name: Copy handlers and source
+        run: |
+          cp -r src package/
+          cp lambda_function.py lambda_ifood_function.py lambda_sheets_function.py package/
+
+      - name: Create zip
+        run: |
+          cd package
+          zip -r ../lambda_bundle.zip .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lambda-bundle
+          path: lambda/lambda_bundle.zip
+          retention-days: 1
+
+  deploy-saipos:
+    needs: [changes, package]
+    if: |
+      always() && needs.package.result == 'success' && (
+        github.event_name == 'workflow_dispatch' ||
+        needs.changes.outputs.shared == 'true' ||
+        needs.changes.outputs.saipos == 'true'
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: lambda-bundle
+      - name: Deploy ingest-saipos
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ${{ env.AWS_REGION }}
+        run: |
+          aws s3 cp lambda_bundle.zip s3://ducadu-landing/deploy/lambda_saipos.zip
+          aws lambda update-function-code \
+            --function-name ingest-saipos \
+            --s3-bucket ducadu-landing \
+            --s3-key deploy/lambda_saipos.zip
+
+  deploy-ifood:
+    needs: [changes, package]
+    if: |
+      always() && needs.package.result == 'success' && (
+        github.event_name == 'workflow_dispatch' ||
+        needs.changes.outputs.shared == 'true' ||
+        needs.changes.outputs.ifood == 'true'
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: lambda-bundle
+      - name: Deploy ingest_ifood
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ${{ env.AWS_REGION }}
+        run: |
+          aws s3 cp lambda_bundle.zip s3://ducadu-landing/deploy/lambda_ifood.zip
+          aws lambda update-function-code \
+            --function-name ingest_ifood \
+            --s3-bucket ducadu-landing \
+            --s3-key deploy/lambda_ifood.zip
+
+  deploy-sheets:
+    needs: [changes, package]
+    if: |
+      always() && needs.package.result == 'success' && (
+        github.event_name == 'workflow_dispatch' ||
+        needs.changes.outputs.shared == 'true' ||
+        needs.changes.outputs.sheets == 'true'
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: lambda-bundle
+      - name: Deploy sheets-ingest
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ${{ env.AWS_REGION }}
+        run: |
+          aws s3 cp lambda_bundle.zip s3://ducadu-landing/deploy/lambda_sheets.zip
+          aws lambda update-function-code \
+            --function-name sheets-ingest \
+            --s3-bucket ducadu-landing \
+            --s3-key deploy/lambda_sheets.zip

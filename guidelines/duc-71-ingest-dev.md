@@ -28,7 +28,7 @@ cd data-pipeline/lambda
 
 ### Deploy de código na dev
 
-GitHub Actions → **Deploy Saipos Lambda (dev)** (`workflow_dispatch`) — publica em `ingest-saipos-dev` sem tocar `ingest-saipos`.
+Actions → **Deploy dev** (`workflow_dispatch`, branch = código a publicar) — job `ingest-saipos-dev` sem tocar produção.
 
 ### Smoke no staging
 
@@ -59,7 +59,7 @@ cd data-pipeline/lambda
 .\bootstrap_ingest_ifood_dev.ps1
 ```
 
-Deploy: Actions → **Deploy iFood Lambda (dev)**.
+Deploy: Actions → **Deploy dev** (checkbox iFood).
 
 Smoke (janela curta):
 
