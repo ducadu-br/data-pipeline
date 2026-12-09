@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 from src.config import STORE_SAIPOS_IDS
-from src.saipos_account.auth import load_conta_credentials, login_account
+from src.saipos_account.auth import account_api_headers, get_account_access_token, load_conta_credentials
 from src.saipos_account.cashiers import CashiersPullResult, fetch_store_cashiers
 
 
@@ -21,8 +21,8 @@ def main(
         return None
 
     print("\n===== INGEST CASHIERS (conta Saipos) =====")
-    sess = login_account(email=email, password=pwd)
-    headers = sess.headers()
+    token = get_account_access_token()
+    headers = account_api_headers(token)
     store_filter = {s.lower() for s in stores} if stores else None
 
     merged = CashiersPullResult(caixas=[], movs=[], erros=[])

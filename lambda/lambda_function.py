@@ -67,14 +67,15 @@ def lambda_handler(event: dict, context) -> dict:
     print(f"[EVENT] {json.dumps(event)}")
 
     if event.get("action") == "probe_cashiers":
-        from src.saipos_account.cashiers import probe_cashiers_auth, probe_report_ok
+        from src.saipos_account.cashiers import probe_cashiers_auth, probe_report_ok, public_probe_report
 
         report = probe_cashiers_auth()
         ok_all = probe_report_ok(report)
-        print(f"[PROBE-CASHIERS] {json.dumps(report)}")
+        public = public_probe_report(report)
+        print(f"[PROBE-CASHIERS] ok={ok_all} stores={len(public)}")
         return {
             "statusCode": 200 if ok_all else 502,
-            "body": json.dumps({"probe": "cashiers", "ok": ok_all, "stores": report}),
+            "body": json.dumps({"probe": "cashiers", "ok": ok_all, "stores": public}),
         }
 
     if event.get("action") == "ingest_cashiers":
@@ -109,7 +110,7 @@ def lambda_handler(event: dict, context) -> dict:
         print(f"[ERROR] Parâmetro inválido: {e}")
         return {"statusCode": 400, "body": json.dumps({"error": str(e)})}
 
-    include_cashiers = event.get("include_cashiers", True)
+    include_cashiers = bool(event.get("include_cashiers", False))
     print(
         f"[CONFIG] start={start_date.date()} end={end_date.date()} incremental={incremental} "
         f"stores={stores or 'all'} include_cashiers={include_cashiers}"

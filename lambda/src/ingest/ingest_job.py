@@ -9,7 +9,7 @@ def main(
     incremental: bool = True,
     stores: list[str] | None = None,
     *,
-    include_cashiers: bool = True,
+    include_cashiers: bool = False,
 ) -> None:
     # Importações locais para evitar circular import e manter o módulo leve no cold start
     # from src.ingest.inventory import main as ingest_inventory

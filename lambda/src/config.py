@@ -58,9 +58,6 @@ TOKEN_BARRA = os.getenv("TOKEN_BARRA")
 TOKEN_TIJUCA = os.getenv("TOKEN_TIJUCA")
 TOKEN_LEBLON = os.getenv("TOKEN_LEBLON")
 
-# Conta Saipos (api.saipos.com / caixas). Ver guidelines/saipos-cashiers-api.md — DUC-90.
-SAIPOS_CONTA_ID = os.getenv("SAIPOS_CONTA_ID")  # e-mail do usuário PDV
-SAIPOS_CONTA_PWD = os.getenv("SAIPOS_CONTA_PWD")
 
 # --------------------------------------------------
 # API URLS

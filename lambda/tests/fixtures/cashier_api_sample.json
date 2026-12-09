@@ -1,12 +1,12 @@
 [
   {
-    "id_store_cashier": 8486233,
+    "id_store_cashier": 9900001,
     "opened_at": "2025-06-01T18:30:00.000Z",
     "closed_at": "2025-06-02T03:13:00.000Z",
-    "open_notes": "Andre",
-    "close_notes": "Fechado por administrador Andre",
+    "open_notes": "obs abertura teste",
+    "close_notes": "obs fechamento teste",
     "notes_revision": "",
-    "user": { "full_name": "Andre", "first_name": "Andre" },
+    "user": { "full_name": "Colaborador Teste", "first_name": "Teste" },
     "cashier_pay_types": [
       {
         "id_store_payment_type": 1,
@@ -16,17 +16,17 @@
     ],
     "cashiers_transactions": [
       {
-        "id_store_cashier_transaction": 1,
+        "id_store_cashier_transaction": 880001,
         "created_at": "2025-06-01T18:30:00.000Z",
         "transaction_value": 6966.63,
         "id_store_payment_type": 1
       },
       {
-        "id_store_cashier_transaction": 2,
+        "id_store_cashier_transaction": 880002,
         "created_at": "2025-06-01T20:00:00.000Z",
         "transaction_value": -50.0,
-        "notes": "compra mercado",
-        "id_store_fin_transaction": 9001
+        "notes": "retirada exemplo",
+        "id_store_fin_transaction": 770001
       }
     ]
   }

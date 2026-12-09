@@ -10,11 +10,17 @@ from urllib.parse import quote
 import requests
 
 from src.config import API_SAIPOS_ACCOUNT, STORE_SAIPOS_IDS, STORE_TOKENS, build_headers
-from src.saipos_account.auth import account_api_headers, load_conta_credentials, login_account
 from src.saipos_account import cashiers_parse as parse
-from src.utils.http import get_json
+from src.saipos_account.auth import (
+    account_api_headers,
+    get_account_access_token,
+    load_conta_credentials,
+)
+from src.saipos_account.http_account import get_json_account
+from src.saipos_account.schema import validate_cashiers_response
 
 _CHUNK = 100
+_PAGE_SIZE = 100
 
 _STORE_LABEL = {
     "barra": "BARRA",
@@ -31,11 +37,18 @@ class CashiersPullResult:
     erros: list[list]
 
 
-def probe_report_ok(report: list[dict]) -> bool:
+def probe_report_ok(report: list[dict], *, expected_stores: int = 4) -> bool:
     tested = [r for r in report if r.get("error") != "no_token"]
+    if len(tested) < expected_stores:
+        return False
     if not tested:
         return False
     return all(r.get("ok") for r in tested)
+
+
+def public_probe_report(report: list[dict]) -> list[dict]:
+    """Remove corpo upstream (hint) das respostas expostas."""
+    return [{k: v for k, v in r.items() if k != "hint"} for r in report]
 
 
 def _filter_url(store_id: int, resource: str, filter_obj: dict) -> str:
@@ -62,6 +75,30 @@ def _month_ranges(ini: date, fim: date) -> list[tuple[str, str]]:
     return out
 
 
+def _fetch_cashiers_page(
+    store_id: int,
+    opened_from: str,
+    opened_to: str,
+    headers: dict,
+) -> list[dict]:
+    out: list[dict] = []
+    skip = 0
+    while True:
+        filt = parse.cashiers_filter(opened_from, opened_to, limit=_PAGE_SIZE, skip=skip)
+        url = _filter_url(store_id, "cashiers", filt)
+        data = get_json_account(url, headers=headers)
+        if not isinstance(data, list):
+            raise RuntimeError("cashiers response is not a list")
+        errs = validate_cashiers_response(data)
+        if errs:
+            raise RuntimeError(f"cashiers schema invalid: {errs[:3]}")
+        out.extend(data)
+        if len(data) < _PAGE_SIZE:
+            break
+        skip += _PAGE_SIZE
+    return out
+
+
 def _fetch_fin_categories(store_id: int, headers: dict, fin_ids: list[int]) -> dict[int, str]:
     if not fin_ids:
         return {}
@@ -71,7 +108,7 @@ def _fetch_fin_categories(store_id: int, headers: dict, fin_ids: list[int]) -> d
     for i in range(0, len(fin_ids), _CHUNK):
         ch = fin_ids[i : i + _CHUNK]
         url = _filter_url(store_id, "store_fin_transactions", parse.fin_transactions_filter(ch))
-        rel_rows.extend(get_json(url, headers=headers) or [])
+        rel_rows.extend(get_json_account(url, headers=headers) or [])
 
     rel_ids = {r.get("id_store_fin_trans_relation") for r in rel_rows if r.get("id_store_fin_trans_relation")}
     rids = sorted(rel_ids)
@@ -82,7 +119,7 @@ def _fetch_fin_categories(store_id: int, headers: dict, fin_ids: list[int]) -> d
             "store_fin_transactions",
             parse.fin_transactions_with_category_filter(ch),
         )
-        cat_rows.extend(get_json(url, headers=headers) or [])
+        cat_rows.extend(get_json_account(url, headers=headers) or [])
 
     return parse.fin_categories_from_batches(rel_rows, cat_rows, fin_ids)
 
@@ -101,9 +138,8 @@ def fetch_store_cashiers(
     erros: list[list] = []
 
     for a, b in _month_ranges(opened_from, opened_to):
-        url = _filter_url(store_id, "cashiers", parse.cashiers_filter(a, b))
         try:
-            data = get_json(url, headers=headers)
+            data = _fetch_cashiers_page(store_id, a, b, headers)
         except requests.HTTPError as e:
             erros.append([loja, a, e.response.status_code if e.response is not None else "http"])
             continue
@@ -112,7 +148,7 @@ def fetch_store_cashiers(
             continue
 
         fin_ids: list[int] = []
-        for c in data or []:
+        for c in data:
             for t in c.get("cashiers_transactions") or []:
                 fid = t.get("id_store_fin_transaction")
                 if fid is not None:
@@ -124,7 +160,7 @@ def fetch_store_cashiers(
             erros.append([loja, a, f"categorias {e}"])
             cats = {}
 
-        for c in data or []:
+        for c in data:
             line, mlines = parse.parse_cashier_row(c, loja, cats)
             caixas.append(line)
             movs.extend(mlines)
@@ -132,21 +168,23 @@ def fetch_store_cashiers(
     return CashiersPullResult(caixas=caixas, movs=movs, erros=erros)
 
 
-def _resolve_account_token() -> str | None:
+def _account_mode() -> bool:
     email, pwd = load_conta_credentials()
-    if not email or not pwd:
-        return None
-    return login_account(email=email, password=pwd).token
+    return bool(email and pwd)
 
 
 def probe_cashiers_auth(stores: dict[str, str | None] | None = None) -> list[dict]:
-    """Spike 24.0: GET mínima por loja (mês corrente)."""
-    account_token = _resolve_account_token() if stores is None else None
-    use_account = account_token is not None
+    """Spike: GET mínima por loja (mês corrente)."""
+    use_account = stores is None and _account_mode()
     if use_account:
-        pairs = {k: account_token for k in STORE_TOKENS}
+        try:
+            token = get_account_access_token()
+        except ValueError:
+            token = None
+        pairs = {k: token for k in STORE_TOKENS} if token else dict(STORE_TOKENS)
     else:
         pairs = stores if stores is not None else STORE_TOKENS
+
     today = date.today()
     ini = today.replace(day=1).isoformat()
     filt = parse.cashiers_filter(ini, today.isoformat())
@@ -164,7 +202,12 @@ def probe_cashiers_auth(stores: dict[str, str | None] | None = None) -> list[dic
         url = f"{API_SAIPOS_ACCOUNT}/stores/{store_id}/cashiers?filter={q}"
         headers = account_api_headers(token) if use_account else build_headers(token)
         try:
-            data = get_json(url, headers=headers)
+            if use_account:
+                data = get_json_account(url, headers=headers)
+            else:
+                from src.utils.http import get_json
+
+                data = get_json(url, headers=headers)
             results.append(
                 {
                     "store": store_key,
@@ -176,7 +219,7 @@ def probe_cashiers_auth(stores: dict[str, str | None] | None = None) -> list[dic
             )
         except requests.HTTPError as e:
             status = e.response.status_code if e.response is not None else 0
-            preview = (e.response.text or "")[:120] if e.response is not None else None
+            print(f"[PROBE-CASHIERS] {store_key} HTTP {status}")
             results.append(
                 {
                     "store": store_key,
@@ -184,7 +227,6 @@ def probe_cashiers_auth(stores: dict[str, str | None] | None = None) -> list[dic
                     "ok": False,
                     "status": status,
                     "count": 0,
-                    "hint": preview,
                 }
             )
         except Exception as e:

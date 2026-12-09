@@ -12,6 +12,8 @@ on:
 
 jobs:
   pytest:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     defaults:
       run:

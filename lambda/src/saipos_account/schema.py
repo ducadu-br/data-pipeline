@@ -83,7 +83,7 @@ def validate_cashiers_response(data: Any) -> list[str]:
     if not isinstance(data, list):
         return ["response:not_array"]
     errs: list[str] = []
-    for i, c in enumerate(data[:5]):
+    for i, c in enumerate(data):
         for e in validate_cashier_api_record(c):
             errs.append(f"[{i}]{e}")
     return errs

@@ -8,14 +8,13 @@ import sys
 from datetime import date
 from urllib.parse import quote
 
-from src.config import STORE_SAIPOS_IDS, STORE_TOKENS
-from src.saipos_account.auth import account_api_headers
+from src.config import STORE_SAIPOS_IDS
 from src.saipos_account import cashiers_parse as parse
-from src.saipos_account.auth import load_conta_credentials, login_account
-from src.saipos_account.cashiers import probe_cashiers_auth, probe_report_ok
+from src.saipos_account.auth import account_session, load_conta_credentials
+from src.saipos_account.cashiers import probe_cashiers_auth, probe_report_ok, public_probe_report
 from src.saipos_account.env_load import load_saipos_env
 from src.saipos_account.schema import validate_cashiers_response
-from src.utils.http import get_json
+from src.saipos_account.http_account import get_json_account
 
 
 def main() -> int:
@@ -25,7 +24,7 @@ def main() -> int:
         print("Faltam SAIPOS_CONTA_ID e SAIPOS_CONTA_PWD em env.txt/.env (salve o arquivo no disco).")
         return 2
 
-    sess = login_account(email=email, password=password)
+    sess = account_session()
     print("login_ok:", sess.login_url, "user_id=", sess.user_id)
 
     today = date.today()
@@ -34,8 +33,7 @@ def main() -> int:
     q = quote(json.dumps(filt, separators=(",", ":")), safe="")
     store_id = STORE_SAIPOS_IDS["botafogo"]
     url = f"https://api.saipos.com/v1/stores/{store_id}/cashiers?filter={q}"
-
-    data = get_json(url, headers=sess.headers())
+    data = get_json_account(url, headers=sess.headers())
     errs = validate_cashiers_response(data)
     print("cashiers_botafogo count=", len(data) if isinstance(data, list) else type(data))
     if errs:
@@ -43,9 +41,8 @@ def main() -> int:
         return 3
     print("schema_ok")
 
-    report = probe_cashiers_auth()
-    safe = [{k: v for k, v in r.items() if k != "hint"} for r in report]
-    print("probe_all:", json.dumps(safe))
+    report = public_probe_report(probe_cashiers_auth())
+    print("probe_all:", json.dumps(report))
     ok = probe_report_ok(report)
     print("probe_ok_all:", ok)
     return 0 if ok else 1

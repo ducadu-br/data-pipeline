@@ -10,7 +10,8 @@ from urllib.parse import quote
 
 from src.config import STORE_SAIPOS_IDS, STORE_TOKENS
 from src.saipos_account import cashiers_parse as parse
-from src.saipos_account.auth import account_api_headers, load_conta_credentials, login_account
+from src.saipos_account.auth import account_api_headers, account_session, load_conta_credentials
+from src.saipos_account.http_account import get_json_account
 from src.saipos_account.cashiers import probe_cashiers_auth, probe_report_ok
 from src.saipos_account.env_load import load_saipos_env
 from src.saipos_account.schema import validate_cashiers_response
@@ -29,9 +30,8 @@ def main() -> int:
     email, pwd = load_conta_credentials()
     store_key = next((k for k, t in STORE_TOKENS.items() if t), None)
     if email and pwd:
-        sess = login_account(email=email, password=pwd)
-        token = sess.token
-        headers = account_api_headers(token)
+        sess = account_session()
+        headers = sess.headers()
         store_id = STORE_SAIPOS_IDS["botafogo"]
     elif store_key:
         token = STORE_TOKENS[store_key] or ""
@@ -48,7 +48,10 @@ def main() -> int:
     url = f"https://api.saipos.com/v1/stores/{store_id}/cashiers?filter={q}"
 
     try:
-        data = get_json(url, headers=headers)
+        if email and pwd:
+            data = get_json_account(url, headers=headers)
+        else:
+            data = get_json(url, headers=headers)
     except Exception as e:
         status = getattr(getattr(e, "response", None), "status_code", None)
         print(f"live GET failed: status={status}")

@@ -38,7 +38,7 @@ Código: `lambda/src/saipos_account/auth.py`.
 {"action": "ingest_cashiers", "lookback_days": 8}
 ```
 
-Ingest horária de vendas: `include_cashiers` default `true` (desliga com `"include_cashiers": false`). Se `SAIPOS_CONTA_*` ausentes, pull de caixas é `[SKIP]` sem falhar vendas.
+Ingest horária de vendas: `include_cashiers` default **`false`** até upsert Neon (R9). Ativar com `"include_cashiers": true` no evento. Login em cache pelo `ttl`; `force` só na renovação. Ver [duc-24-avaliacao-seguranca.md](duc-24-avaliacao-seguranca.md).
 
 Pull grava log; upsert Neon = fatia 24.2 ([DUC-24](https://linear.app/ducadu/issue/DUC-24), credencial [DUC-90](https://linear.app/ducadu/issue/DUC-90)).
 

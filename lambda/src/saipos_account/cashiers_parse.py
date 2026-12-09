@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from typing import Any
 
 _SP_TZ = timezone(timedelta(hours=-3))
@@ -16,9 +17,15 @@ def fmt_saipos_local(iso: str | None) -> str:
     return local.strftime("%Y-%m-%d %H:%M")
 
 
-def cashiers_filter(opened_from: str, opened_to: str) -> dict:
+def cashiers_filter(
+    opened_from: str,
+    opened_to: str,
+    *,
+    limit: int | None = None,
+    skip: int | None = None,
+) -> dict:
     """opened_from / opened_to: YYYY-MM-DD (competência/janela em São Paulo)."""
-    return {
+    filt: dict = {
         "include": [
             "user",
             "cashier_pay_types",
@@ -37,6 +44,11 @@ def cashiers_filter(opened_from: str, opened_to: str) -> dict:
             }
         },
     }
+    if limit is not None:
+        filt["limit"] = limit
+    if skip is not None:
+        filt["skip"] = skip
+    return filt
 
 
 def fin_transactions_filter(ids: list[int]) -> dict:
@@ -76,8 +88,22 @@ def parse_cashier_row(c: dict, loja: str, cats: dict[int, str]) -> tuple[list, l
             None,
         )
     oth = [t for t in tx if t is not ab]
-    ret = sum(t["transaction_value"] for t in oth if t.get("transaction_value", 0) < 0)
-    ref = sum(t["transaction_value"] for t in oth if t.get("transaction_value", 0) > 0)
+    ret = sum(
+        (
+            Decimal(str(t.get("transaction_value") or 0))
+            for t in oth
+            if Decimal(str(t.get("transaction_value") or 0)) < 0
+        ),
+        Decimal(0),
+    )
+    ref = sum(
+        (
+            Decimal(str(t.get("transaction_value") or 0))
+            for t in oth
+            if Decimal(str(t.get("transaction_value") or 0)) > 0
+        ),
+        Decimal(0),
+    )
     pt = next(
         (p for p in (c.get("cashier_pay_types") or []) if p.get("id_store_payment_type") == cash_type),
         {},
@@ -85,7 +111,13 @@ def parse_cashier_row(c: dict, loja: str, cats: dict[int, str]) -> tuple[list, l
     abv = ab.get("transaction_value") if ab else None
     vend = None
     if pt.get("expected_value") is not None and abv is not None:
-        vend = round(pt["expected_value"] - abv - ret - ref, 2)
+        vend = float(
+            Decimal(str(pt["expected_value"]))
+            - Decimal(str(abv))
+            - ret
+            - ref
+        )
+        vend = round(vend, 2)
 
     user = c.get("user") or {}
     usuario = user.get("full_name") or user.get("first_name") or ""
@@ -97,8 +129,8 @@ def parse_cashier_row(c: dict, loja: str, cats: dict[int, str]) -> tuple[list, l
         fmt_saipos_local(c.get("closed_at")),
         abv,
         vend,
-        round(ret, 2),
-        round(ref, 2),
+        float(ret.quantize(Decimal("0.01"))),
+        float(ref.quantize(Decimal("0.01"))),
         pt.get("cash_value"),
         (c.get("open_notes") or "").strip(),
         (c.get("close_notes") or "").strip(),
