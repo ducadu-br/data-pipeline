@@ -77,16 +77,52 @@ def lambda_handler(event: dict, context) -> dict:
             "body": json.dumps({"probe": "cashiers", "ok": ok_all, "stores": report}),
         }
 
+    if event.get("action") == "ingest_cashiers":
+        try:
+            start_date, end_date, _, stores = _parse_event(event)
+        except ValueError as e:
+            return {"statusCode": 400, "body": json.dumps({"error": str(e)})}
+        from src.ingest.cashiers import main as ingest_cashiers
+
+        result = ingest_cashiers(
+            opened_from=start_date.date(),
+            opened_to=end_date.date(),
+            stores=stores,
+        )
+        if result is None:
+            return {"statusCode": 400, "body": json.dumps({"error": "SAIPOS_CONTA_ID/PWD ausentes"})}
+        return {
+            "statusCode": 200,
+            "body": json.dumps(
+                {
+                    "action": "ingest_cashiers",
+                    "caixas": len(result.caixas),
+                    "movs": len(result.movs),
+                    "erros": len(result.erros),
+                }
+            ),
+        }
+
     try:
         start_date, end_date, incremental, stores = _parse_event(event)
     except ValueError as e:
         print(f"[ERROR] Parâmetro inválido: {e}")
         return {"statusCode": 400, "body": json.dumps({"error": str(e)})}
 
-    print(f"[CONFIG] start={start_date.date()} end={end_date.date()} incremental={incremental} stores={stores or 'all'}")
+    include_cashiers = event.get("include_cashiers", True)
+    print(
+        f"[CONFIG] start={start_date.date()} end={end_date.date()} incremental={incremental} "
+        f"stores={stores or 'all'} include_cashiers={include_cashiers}"
+    )
 
     try:
-        main(start_date=start_date, end_date=end_date, incremental=incremental, stores=stores)
+        main(
+            start_date=start_date,
+            end_date=end_date,
+            incremental=incremental,
+            stores=stores,
+            include_cashiers=include_cashiers,
+        )
         return {
             "statusCode": 200,
             "body": json.dumps({

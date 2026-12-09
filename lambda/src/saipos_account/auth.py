@@ -75,6 +75,8 @@ def login_account(*, email: str, password: str, timeout: int = DEFAULT_TIMEOUT) 
 
 
 def load_conta_credentials() -> tuple[str, str]:
-    email = os.getenv("SAIPOS_CONTA_ID") or os.getenv("SAIPOS_CONTA_EMAIL") or ""
-    password = os.getenv("SAIPOS_CONTA_PWD") or os.getenv("SAIPOS_CONTA_PASSWORD") or ""
+    from src.config import SAIPOS_CONTA_ID, SAIPOS_CONTA_PWD
+
+    email = SAIPOS_CONTA_ID or os.getenv("SAIPOS_CONTA_EMAIL") or ""
+    password = SAIPOS_CONTA_PWD or os.getenv("SAIPOS_CONTA_PASSWORD") or ""
     return email.strip(), password.strip()

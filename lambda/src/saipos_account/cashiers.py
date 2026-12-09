@@ -89,14 +89,13 @@ def _fetch_fin_categories(store_id: int, headers: dict, fin_ids: list[int]) -> d
 
 def fetch_store_cashiers(
     store_key: str,
-    token: str,
     *,
     opened_from: date,
     opened_to: date,
+    headers: dict,
 ) -> CashiersPullResult:
     store_id = STORE_SAIPOS_IDS[store_key]
     loja = _STORE_LABEL[store_key]
-    headers = build_headers(token)
     caixas: list[list] = []
     movs: list[list] = []
     erros: list[list] = []

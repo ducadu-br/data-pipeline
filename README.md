@@ -4,7 +4,7 @@ Ingestão e camada analítica **Saipos** + **iFood** → Neon (PostgreSQL), Lamb
 
 | Lambda AWS | Workflow GHA | Papel |
 |------------|--------------|--------|
-| `ingest-saipos` | [deploy_saipos.yml](.github/workflows/deploy_saipos.yml) | Vendas, itens, histórico de status (Saipos API) |
+| `ingest-saipos` | [deploy_saipos.yml](.github/workflows/deploy_saipos.yml) | Vendas (`data.saipos.io`) + caixas (`api.saipos.com`, `SAIPOS_CONTA_*`, [guidelines](guidelines/saipos-cashiers-api.md)) |
 | `ingest_ifood` | [deploy_ifood.yml](.github/workflows/deploy_ifood.yml) | Financial, Review, Analytics (iFood) |
 | `sheets-ingest` | [deploy_sheets.yml](.github/workflows/deploy_sheets.yml) | `dim_lojas` e cadastros (Google Sheets) |
 
