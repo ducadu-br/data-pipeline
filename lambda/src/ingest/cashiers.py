@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import date
 
 from src.config import STORE_SAIPOS_IDS
+from src.db import get_conn
+from src.ingest.caixa_neon import upsert_caixa_pull
 from src.saipos_account.auth import get_account_access_token, load_conta_credentials
 from src.saipos_account.cashiers import CashiersPullResult, fetch_store_cashiers
 
@@ -46,4 +48,18 @@ def main(
     )
     if merged.erros:
         print(f"[WARN] cashiers erros (amostra): {merged.erros[:5]}")
+        print("[SKIP] cashiers neon upsert (pull com erros)")
+        return merged
+
+    if not merged.caixas:
+        print("[CASHIERS-NEON] nada a gravar")
+        return merged
+
+    try:
+        conn = get_conn()
+        n_sess, n_mov = upsert_caixa_pull(conn, caixas=merged.caixas, movs=merged.movs)
+        print(f"[CASHIERS-NEON] upsert ok sessoes={n_sess} movs={n_mov}")
+    except Exception as e:
+        merged.erros.append(["neon", str(e)[:120]])
+        print(f"[ERROR] cashiers neon upsert: {e}")
     return merged

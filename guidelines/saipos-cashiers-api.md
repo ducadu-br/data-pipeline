@@ -40,7 +40,7 @@ Código: `lambda/src/saipos_account/auth.py`.
 
 Ingest horária de vendas: `include_cashiers` default **`false`** até upsert Neon (R9). Ativar com `"include_cashiers": true` no evento. Login em cache pelo `ttl`; `force` só na renovação. Ver [duc-24-avaliacao-seguranca.md](duc-24-avaliacao-seguranca.md).
 
-Pull grava log; upsert Neon = fatia 24.2 ([DUC-24](https://linear.app/ducadu/issue/DUC-24), credencial [DUC-90](https://linear.app/ducadu/issue/DUC-90)).
+`ingest_cashiers` faz pull + upsert em `app.caixa_sessao` / `app.caixa_movimento` (`lambda/src/ingest/caixa_neon.py`) após migration `025` no Neon. Sem upsert se o pull tiver `erros[]`. Requer `DATABASE_URL` na Lambda ([DUC-24](https://linear.app/ducadu/issue/DUC-24)).
 
 ## Local
 
