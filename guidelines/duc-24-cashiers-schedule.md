@@ -36,6 +36,6 @@ Opcional: alarme separado em `Errors` da função `ingest-saipos` para exceçõe
 
 - [ ] `SAIPOS_CONTA_ID` / `SAIPOS_CONTA_PWD` e `DATABASE_URL` na Lambda `ingest-saipos`
 - [ ] Migration `025` aplicada no Neon de produção
-- [ ] Scheduler `ducadu-ingest-cashiers-daily` ENABLED
-- [ ] Alarme `CashiersIngestErrors` ativo
+- [x] Scheduler `ducadu-ingest-cashiers-daily` ENABLED
+- [ ] Alarme `CashiersIngestErrors` ativo (IAM `cloudwatch:PutMetricData` na role ingest — já havia AccessDenied no smoke)
 - [ ] Smoke: invoke manual `ingest_cashiers` e conferir linhas em `app.caixa_sessao`
