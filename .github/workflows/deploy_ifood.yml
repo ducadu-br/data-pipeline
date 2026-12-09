@@ -2,6 +2,17 @@ name: Deploy iFood Lambda
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'lambda/lambda_ifood_function.py'
+      - 'lambda/requirements.txt'
+      - 'lambda/src/config.py'
+      - 'lambda/src/db.py'
+      - 'lambda/src/utils/**'
+      - 'lambda/src/ifood/**'
+      - 'lambda/src/ingest/ifood.py'
+      - '.github/workflows/deploy_ifood.yml'
 
 jobs:
   deploy:

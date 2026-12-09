@@ -2,11 +2,23 @@ name: Deploy Saipos Lambda
 
 on:
   workflow_dispatch:
-  # push:
-  #   branches:
-  #     - main
-  #   paths:
-  #     - 'lambda/**'
+  push:
+    branches: [main]
+    paths:
+      - 'lambda/lambda_function.py'
+      - 'lambda/requirements.txt'
+      - 'lambda/src/config.py'
+      - 'lambda/src/db.py'
+      - 'lambda/src/utils/**'
+      - 'lambda/src/saipos_account/**'
+      - 'lambda/src/ingest/ingest_job.py'
+      - 'lambda/src/ingest/sales.py'
+      - 'lambda/src/ingest/sales_items.py'
+      - 'lambda/src/ingest/sales_status_histories.py'
+      - 'lambda/src/ingest/inventory.py'
+      - 'lambda/src/ingest/cashiers.py'
+      - 'lambda/src/core/**'
+      - '.github/workflows/deploy_saipos.yml'
 
 jobs:
   deploy:

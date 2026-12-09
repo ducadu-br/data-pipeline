@@ -2,6 +2,16 @@ name: Deploy Sheets Lambda
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'lambda/lambda_sheets_function.py'
+      - 'lambda/requirements.txt'
+      - 'lambda/src/config.py'
+      - 'lambda/src/db.py'
+      - 'lambda/src/utils/**'
+      - 'lambda/src/ingest/sheets.py'
+      - '.github/workflows/deploy_sheets.yml'
 
 jobs:
   deploy:

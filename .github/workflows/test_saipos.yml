@@ -2,7 +2,6 @@ name: Test Saipos Lambda
 
 on:
   push:
-    branches: [main, feat/**]
     paths:
       - 'lambda/**'
       - '.github/workflows/test_saipos.yml'
