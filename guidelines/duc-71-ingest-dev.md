@@ -4,7 +4,9 @@
 
 O **Sistema Único dev** (`ducadu-sistema-app-dev` + branch Neon **dev**) já está isolado de produção (SharePoint `_AMBIENTE_DEV`, usuários seed, etc.). As Lambdas **data-pipeline** (`ingest-saipos`, `ingest_ifood`, `sheets-ingest`) gravavam apenas em `DATABASE_URL` de **produção**. Views como `app.v_vendas_itens_dia` e tabelas `app.caixa_*` no staging ficavam vazias até copiar amostras à mão.
 
-## Solução (fase 1 — Saipos)
+## Solução (fase 1 — Saipos e iFood)
+
+### Saipos
 
 | Peça | Produção | Dev |
 |------|----------|-----|
@@ -43,9 +45,36 @@ aws lambda invoke --region sa-east-1 --function-name ingest-saipos-dev \
 
 Conferir `app.caixa_sessao` no dev e a tela **Frente de Caixa** em `sistema.lucaseleal.com.br`.
 
-## Fase 2 (backlog DUC-71)
+### iFood
 
-- `ingest_ifood-dev` / `sheets-ingest-dev` ou flag homologação iFood só em dev
+| Peça | Produção | Dev |
+|------|----------|-----|
+| Lambda | `ingest_ifood` | **`ingest_ifood-dev`** |
+| `DATABASE_URL` / `INGEST_AMBIENTE` | prod | branch dev + `dev` |
+| EventBridge | `ducadu-ingest-ifood-hourly` | **nenhum** |
+| OAuth iFood | apps de produção | **mesmas credenciais** (gravação só no Neon dev) |
+
+```powershell
+cd data-pipeline/lambda
+.\bootstrap_ingest_ifood_dev.ps1
+```
+
+Deploy: Actions → **Deploy iFood Lambda (dev)**.
+
+Smoke (janela curta):
+
+```json
+{"lookback_days": 2, "incremental": false}
+```
+
+```bash
+aws lambda invoke --region sa-east-1 --function-name ingest_ifood-dev \
+  --cli-read-timeout 300 --payload file://payload.json out.json
+```
+
+## Fase 2 (backlog DUC-110)
+
+- `sheets-ingest-dev` ou escopo reduzido de sync no dev
 - Secret `DATABASE_URL_DEV` no repo **data-pipeline** para o workflow de deploy dev
 - Opcional: scheduler **desligado** que só existe em prod (já garantido por função separada)
 

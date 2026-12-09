@@ -4,6 +4,7 @@ import boto3
 from datetime import datetime, date, time, timedelta, timezone
 
 from src.ingest.ifood import main
+from src.ingest_guard import validate_neon_target
 
 
 def _parse_event(event: dict) -> tuple[datetime, datetime, bool, list[str] | None]:
@@ -64,6 +65,7 @@ def _schedule_retry(event: dict, function_arn: str, delay_minutes: int = 60) -> 
 
 
 def lambda_handler(event: dict, context) -> dict:
+    validate_neon_target()
     print(f"[EVENT] {json.dumps(event)}")
 
     try:
