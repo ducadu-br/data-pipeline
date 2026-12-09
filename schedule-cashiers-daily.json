@@ -1,0 +1,22 @@
+{
+    "ActionAfterCompletion": "NONE",
+    "Description": "DUC-24.3 — ingest_cashiers diário (janela rolling, substitui robô 11h Claude)",
+    "FlexibleTimeWindow": {
+        "MaximumWindowInMinutes": 30,
+        "Mode": "FLEXIBLE"
+    },
+    "GroupName": "default",
+    "Name": "ducadu-ingest-cashiers-daily",
+    "ScheduleExpression": "cron(0 12 * * ? *)",
+    "ScheduleExpressionTimezone": "America/Sao_Paulo",
+    "State": "ENABLED",
+    "Target": {
+        "Arn": "arn:aws:lambda:sa-east-1:589452309659:function:ingest-saipos",
+        "Input": "{\"action\":\"ingest_cashiers\",\"lookback_days\":8}",
+        "RetryPolicy": {
+            "MaximumEventAgeInSeconds": 86400,
+            "MaximumRetryAttempts": 1
+        },
+        "RoleArn": "arn:aws:iam::589452309659:role/service-role/Amazon_EventBridge_Scheduler_LAMBDA_d62032209e"
+    }
+}
