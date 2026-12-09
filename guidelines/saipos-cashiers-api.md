@@ -32,7 +32,7 @@ Validação de schema (fixture + GET quando houver token de conta):
 ```bash
 cd lambda
 pip install -r requirements.txt
-python scripts/validate_cashiers_schema.py
+python validate_cashiers_schema.py
 pytest tests/ -q
 ```
 
