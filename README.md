@@ -14,7 +14,9 @@ Ingestão e camada analítica **Saipos** + **iFood** → Neon (PostgreSQL), Lamb
 
 **CD:** [Deploy prod](.github/workflows/deploy_prod.yml) — merge em `main` com paths-filter (ou `workflow_dispatch` publica as três). [Deploy dev](.github/workflows/deploy_dev.yml) — manual (`ingest-*-dev`; escolha Saipos/iFood).
 
-Schedulers EventBridge (AWS): `ducadu-ingest-saipos-hourly`, `ducadu-ingest-ifood-hourly`, `ducadu-ingest-cashiers-daily` ([DUC-24.3](guidelines/duc-24-cashiers-schedule.md)).
+Schedulers EventBridge (AWS), todos às **6h** (America/Sao_Paulo), mesmo minuto: `ducadu-ingest-saipos-daily`, `ducadu-ingest-ifood-daily` (JSON em `schedule-saipos-daily.json`, `schedule-ifood-daily.json`). Caixas ao meio-dia: `ducadu-ingest-cashiers-daily` ([DUC-24.3](guidelines/duc-24-cashiers-schedule.md)). Legado desligado: `*-hourly`, `ducadu-ingest-daily` (`ingest_job`).
+
+Neon (projeto `ducadu-saipos`): endpoints prod e dev com `suspend_timeout_seconds: 60` (corpo PATCH em `schedule-neon-suspend-60.json`).
 
 Bootstrap dev (uma vez): `lambda/bootstrap_ingest_saipos_dev.ps1` e `bootstrap_ingest_ifood_dev.ps1`. Ver [guidelines/duc-71-ingest-dev.md](guidelines/duc-71-ingest-dev.md).
 

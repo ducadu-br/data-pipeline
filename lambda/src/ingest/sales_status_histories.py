@@ -124,7 +124,6 @@ ON CONFLICT (id_sale_status_history) DO UPDATE SET
 
 
 def _ingest_window(
-    conn,
     *,
     start_date: datetime,
     end_date: datetime,
@@ -179,7 +178,11 @@ def _ingest_window(
             history_rows.extend(transform_status_histories(data))
 
         if history_rows:
-            upsert(conn, UPSERT_SALES_STATUS_HISTORIES_SQL, history_rows)
+            conn = get_conn()
+            try:
+                upsert(conn, UPSERT_SALES_STATUS_HISTORIES_SQL, history_rows)
+            finally:
+                conn.close()
             mark_success(prefix)
 
         total += len(history_rows)
@@ -195,32 +198,26 @@ def main(
     store: str,
     incremental: bool = True,
 ) -> None:
-    conn = get_conn()
     total = 0
 
-    try:
+    total += _ingest_window(
+        start_date=start_date,
+        end_date=end_date,
+        headers=headers,
+        store=store,
+        incremental=incremental,
+        date_column=_STATUS_DATE_COLUMN,
+    )
+
+    if _STATUS_ALSO_UPDATED_AT and _STATUS_DATE_COLUMN != "updated_at":
         total += _ingest_window(
-            conn,
             start_date=start_date,
             end_date=end_date,
             headers=headers,
             store=store,
             incremental=incremental,
-            date_column=_STATUS_DATE_COLUMN,
+            date_column="updated_at",
+            landing_suffix="updated_at",
         )
-
-        if _STATUS_ALSO_UPDATED_AT and _STATUS_DATE_COLUMN != "updated_at":
-            total += _ingest_window(
-                conn,
-                start_date=start_date,
-                end_date=end_date,
-                headers=headers,
-                store=store,
-                incremental=incremental,
-                date_column="updated_at",
-                landing_suffix="updated_at",
-            )
-    finally:
-        conn.close()
 
     print(f"[DONE] Total sales status history rows ingested: {total}")

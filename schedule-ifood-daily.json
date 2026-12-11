@@ -1,0 +1,21 @@
+{
+    "ActionAfterCompletion": "NONE",
+    "Description": "iFood — uma vez ao dia às 6h (SP), mesmo minuto que Saipos; substitui ducadu-ingest-ifood-hourly",
+    "FlexibleTimeWindow": {
+        "Mode": "OFF"
+    },
+    "GroupName": "default",
+    "Name": "ducadu-ingest-ifood-daily",
+    "ScheduleExpression": "cron(0 6 * * ? *)",
+    "ScheduleExpressionTimezone": "America/Sao_Paulo",
+    "State": "ENABLED",
+    "Target": {
+        "Arn": "arn:aws:lambda:sa-east-1:589452309659:function:ingest_ifood",
+        "Input": "{\"incremental\": true, \"lookback_days\": 2}",
+        "RetryPolicy": {
+            "MaximumEventAgeInSeconds": 86400,
+            "MaximumRetryAttempts": 0
+        },
+        "RoleArn": "arn:aws:iam::589452309659:role/service-role/Amazon_EventBridge_Scheduler_LAMBDA_d62032209e"
+    }
+}
