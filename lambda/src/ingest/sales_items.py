@@ -135,7 +135,6 @@ ON CONFLICT (id_sale_item_choice) DO NOTHING;
 # MAIN
 # --------------------------------------------------
 def main(start_date: datetime, end_date: datetime, headers: dict, store: str, incremental: bool = True):
-    conn = get_conn()
     total_items = 0
 
     for day_start, day_end in daterange(start_date, end_date):
@@ -174,15 +173,18 @@ def main(start_date: datetime, end_date: datetime, headers: dict, store: str, in
             items_rows.extend(items)
             choices_rows.extend(choices)
 
-        if items_rows:
-            upsert(conn, UPSERT_SALES_ITEMS_SQL, items_rows)
-            mark_success(prefix)
-
-        if choices_rows:
-            upsert(conn, UPSERT_SALES_ITEM_CHOICES_SQL, choices_rows)
+        if items_rows or choices_rows:
+            conn = get_conn()
+            try:
+                if items_rows:
+                    upsert(conn, UPSERT_SALES_ITEMS_SQL, items_rows)
+                    mark_success(prefix)
+                if choices_rows:
+                    upsert(conn, UPSERT_SALES_ITEM_CHOICES_SQL, choices_rows)
+            finally:
+                conn.close()
 
         total_items += len(items_rows)
         print(f"[PAGE] sales items {store}, {day}, db_rows={len(items_rows)}")
 
-    conn.close()
     print(f"[DONE] Total sales items ingested: {total_items}")

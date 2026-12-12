@@ -244,44 +244,44 @@ VALUES (%s, %s, %s, %s, %s)
 
 
 def main(start_date: datetime, end_date: datetime, headers: dict, store: str, incremental: bool = True):
-    conn = get_conn()
     total = 0
 
-    try:
-        for day_start, day_end in daterange(start_date, end_date):
-            day = day_start.date()
-            prefix = build_prefix(LANDING_SALES, store, str(day))
+    for day_start, day_end in daterange(start_date, end_date):
+        day = day_start.date()
+        prefix = build_prefix(LANDING_SALES, store, str(day))
 
-            if incremental and already_ingested(prefix):
-                print(f"[SKIP] Sales - Store {store}, Day {day}")
-                continue
+        if incremental and already_ingested(prefix):
+            print(f"[SKIP] Sales - Store {store}, Day {day}")
+            continue
 
-            if not incremental:
-                print(f"[OVERWRITE] Sales - Store {store}, Day {day}")
-                delete_prefix(prefix)
+        if not incremental:
+            print(f"[OVERWRITE] Sales - Store {store}, Day {day}")
+            delete_prefix(prefix)
 
-            print(f"[INFO] Sales - Store {store}, Day: {day}")
+        print(f"[INFO] Sales - Store {store}, Day: {day}")
 
-            all_sales = []
+        all_sales = []
 
-            for offset, data in fetch_paginated(
-                url=API_SALES,
-                headers=headers,
-                params_builder=sales_params_builder(day_start, day_end, DEFAULT_LIMIT),
-                limit=DEFAULT_LIMIT,
-                timeout=DEFAULT_TIMEOUT,
-                retries=DEFAULT_RETRIES,
-                backoff=DEFAULT_BACKOFF,
-            ):
-                save_json(
-                    payload=data,
-                    prefix=prefix,
-                    file_prefix=f"offset={offset:05d}",
-                )
-                all_sales.extend(data)
+        for offset, data in fetch_paginated(
+            url=API_SALES,
+            headers=headers,
+            params_builder=sales_params_builder(day_start, day_end, DEFAULT_LIMIT),
+            limit=DEFAULT_LIMIT,
+            timeout=DEFAULT_TIMEOUT,
+            retries=DEFAULT_RETRIES,
+            backoff=DEFAULT_BACKOFF,
+        ):
+            save_json(
+                payload=data,
+                prefix=prefix,
+                file_prefix=f"offset={offset:05d}",
+            )
+            all_sales.extend(data)
 
-            if all_sales:
-                sale_rows = [transform_sale(s) for s in all_sales]
+        if all_sales:
+            sale_rows = [transform_sale(s) for s in all_sales]
+            conn = get_conn()
+            try:
                 upsert(conn, UPSERT_SALES_SQL, sale_rows)
 
                 sale_ids = [s["id_sale"] for s in all_sales]
@@ -290,13 +290,12 @@ def main(start_date: datetime, end_date: datetime, headers: dict, store: str, in
                 payment_rows = transform_payments(all_sales)
                 if payment_rows:
                     upsert(conn, INSERT_SALE_PAYMENTS_SQL, payment_rows)
+            finally:
+                conn.close()
 
-                mark_success(prefix)
-                total += len(sale_rows)
+            mark_success(prefix)
+            total += len(sale_rows)
 
-            print(f"[DONE-DAY] sales {store}, {day}, db_rows={len(all_sales)}")
-
-    finally:
-        conn.close()
+        print(f"[DONE-DAY] sales {store}, {day}, db_rows={len(all_sales)}")
 
     print(f"[DONE] Total sales ingested: {total}")

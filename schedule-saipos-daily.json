@@ -1,0 +1,21 @@
+{
+    "ActionAfterCompletion": "NONE",
+    "Description": "Vendas Saipos — uma vez ao dia às 6h (SP); substitui ducadu-ingest-saipos-hourly",
+    "FlexibleTimeWindow": {
+        "Mode": "OFF"
+    },
+    "GroupName": "default",
+    "Name": "ducadu-ingest-saipos-daily",
+    "ScheduleExpression": "cron(0 6 * * ? *)",
+    "ScheduleExpressionTimezone": "America/Sao_Paulo",
+    "State": "ENABLED",
+    "Target": {
+        "Arn": "arn:aws:lambda:sa-east-1:589452309659:function:ingest-saipos",
+        "Input": "{\"incremental\": false, \"lookback_days\": 2}",
+        "RetryPolicy": {
+            "MaximumEventAgeInSeconds": 86400,
+            "MaximumRetryAttempts": 0
+        },
+        "RoleArn": "arn:aws:iam::589452309659:role/service-role/Amazon_EventBridge_Scheduler_LAMBDA_d62032209e"
+    }
+}

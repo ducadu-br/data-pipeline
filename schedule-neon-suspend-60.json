@@ -1,0 +1,5 @@
+{
+  "endpoint": {
+    "suspend_timeout_seconds": 60
+  }
+}

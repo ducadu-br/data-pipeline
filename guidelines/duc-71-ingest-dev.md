@@ -51,7 +51,7 @@ Conferir `app.caixa_sessao` no dev e a tela **Frente de Caixa** em `sistema.luca
 |------|----------|-----|
 | Lambda | `ingest_ifood` | **`ingest_ifood-dev`** |
 | `DATABASE_URL` / `INGEST_AMBIENTE` | prod | branch dev + `dev` |
-| EventBridge | `ducadu-ingest-ifood-hourly` | **nenhum** |
+| EventBridge | `ducadu-ingest-ifood-daily` (prod; dev sem scheduler) | **nenhum** |
 | OAuth iFood | apps de produção | **mesmas credenciais** (gravação só no Neon dev) |
 
 ```powershell
