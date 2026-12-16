@@ -20,6 +20,8 @@ Neon (projeto `ducadu-saipos`): endpoints prod e dev com `suspend_timeout_second
 
 Bootstrap dev (uma vez): `lambda/bootstrap_ingest_saipos_dev.ps1` e `bootstrap_ingest_ifood_dev.ps1`. Ver [guidelines/duc-71-ingest-dev.md](guidelines/duc-71-ingest-dev.md).
 
+**CloudWatch (`ingest-saipos`):** a role `ingest_job-role-7r52zf43` usa a policy gerenciada versionada em `lambda/iam_ingest_lambda_execution_document.json`. Depois de renomear funções ou criar `*-dev`, aplicar com `lambda/attach_ingest_lambda_execution_policy.ps1` (incluir o ARN `log-group:/aws/lambda/<nome>` no JSON).
+
 A pasta **`scripts/`** não é versionada — backfill e ingest pontual rodam só na máquina do operador.
 
 App consumidor: [sistema-unico-ducadu](https://github.com/ducadu-br/sistema-unico-ducadu) (repo separado).

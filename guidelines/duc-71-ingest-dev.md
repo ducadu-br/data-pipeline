@@ -32,18 +32,23 @@ Actions → **Deploy dev** (`workflow_dispatch`, branch = código a publicar) �
 
 ### Smoke no staging
 
-Depois de migrations `019`/`020`/`025` no Neon dev:
+Depois de migrations `019`/`020`/`025` no Neon dev, **dois** invokes (vendas + caixas) — ver payloads em `invoke-sales-dev-smoke.json` e `invoke-cashiers-dev-smoke.json`.
 
-```json
-{"action": "ingest_cashiers", "lookback_days": 3}
-```
+**Vendas** (`ingest_job.main` — sales, items, status histories):
 
 ```bash
 aws lambda invoke --region sa-east-1 --function-name ingest-saipos-dev \
-  --cli-read-timeout 300 --payload file://invoke-cashiers-smoke.json out.json
+  --cli-read-timeout 300 --payload file://invoke-sales-dev-smoke.json out-sales.json
 ```
 
-Conferir `app.caixa_sessao` no dev e a tela **Frente de Caixa** em `sistema.lucaseleal.com.br`.
+**Caixas**:
+
+```bash
+aws lambda invoke --region sa-east-1 --function-name ingest-saipos-dev \
+  --cli-read-timeout 300 --payload file://invoke-cashiers-dev-smoke.json out-cashiers.json
+```
+
+Conferir Neon dev (`public.sales` no dia do smoke, `app.caixa_sessao`) e telas no staging.
 
 ### iFood
 
