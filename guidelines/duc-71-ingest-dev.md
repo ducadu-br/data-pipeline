@@ -26,6 +26,16 @@ cd data-pipeline/lambda
 .\bootstrap_ingest_saipos_dev.ps1
 ```
 
+**Schema `public` no Neon dev:** o branch dev só tinha `app.*` até espelhar as tabelas Saipos/iFood de prod. Rode uma vez (amostra de dados, mesma contagem de tabelas que prod):
+
+```powershell
+cd sistema-unico-ducadu
+uv run python scripts/mirror_neon_dev_public_from_prod.py
+uv run python scripts/apply_app_sql.py --dev
+```
+
+Ver `sistema-unico-ducadu/scripts/README-migrations.md` (seção espelho `public.*`).
+
 ### Deploy de código na dev
 
 Actions → **Deploy dev** (`workflow_dispatch`, branch = código a publicar) — job `ingest-saipos-dev` sem tocar produção.
