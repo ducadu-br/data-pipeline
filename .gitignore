@@ -14,7 +14,9 @@ local/
 secrets
 *.json
 !lambda/tests/fixtures/*.json
+!lambda/iam_ingest_lambda_execution_document.json
 !schedule-*.json
+# invoke-*-smoke.json / *-out.json — smoke local (operador); ficam cobertos por *.json acima
 .DS_Store
 create_success.py
 .vscode/

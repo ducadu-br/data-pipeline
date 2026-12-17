@@ -84,6 +84,11 @@ DEFAULT_TIMEOUT = 30
 DEFAULT_RETRIES = 3
 DEFAULT_BACKOFF = 5
 
+# sales_items costuma estourar antes de search_sales — timeout/retries dedicados (504 na Saipos).
+SAIPOS_SALES_ITEMS_TIMEOUT = int(os.getenv("SAIPOS_SALES_ITEMS_TIMEOUT", "120"))
+SAIPOS_SALES_ITEMS_RETRIES = int(os.getenv("SAIPOS_SALES_ITEMS_RETRIES", "6"))
+SAIPOS_SALES_ITEMS_BACKOFF = int(os.getenv("SAIPOS_SALES_ITEMS_BACKOFF", "15"))
+
 # --------------------------------------------------
 # LANDING BUCKET
 # --------------------------------------------------

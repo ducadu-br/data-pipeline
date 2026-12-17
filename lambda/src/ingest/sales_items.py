@@ -4,9 +4,9 @@ from src.config import (
     API_SALES_ITEMS,
     LANDING_SALES_ITEMS,
     DEFAULT_LIMIT,
-    DEFAULT_TIMEOUT,
-    DEFAULT_RETRIES,
-    DEFAULT_BACKOFF,
+    SAIPOS_SALES_ITEMS_TIMEOUT,
+    SAIPOS_SALES_ITEMS_RETRIES,
+    SAIPOS_SALES_ITEMS_BACKOFF,
 )
 
 from src.db import get_conn, upsert
@@ -159,9 +159,9 @@ def main(start_date: datetime, end_date: datetime, headers: dict, store: str, in
             headers=headers,
             params_builder=sales_items_params_builder(day_start, day_end, DEFAULT_LIMIT),
             limit=DEFAULT_LIMIT,
-            timeout=DEFAULT_TIMEOUT,
-            retries=DEFAULT_RETRIES,
-            backoff=DEFAULT_BACKOFF,
+            timeout=SAIPOS_SALES_ITEMS_TIMEOUT,
+            retries=SAIPOS_SALES_ITEMS_RETRIES,
+            backoff=SAIPOS_SALES_ITEMS_BACKOFF,
         ):
             save_json(
                 payload=data,

@@ -26,13 +26,36 @@ cd data-pipeline/lambda
 .\bootstrap_ingest_saipos_dev.ps1
 ```
 
+**Schema `public` no Neon dev:** o branch dev só tinha `app.*` até espelhar as tabelas Saipos/iFood de prod. Rode uma vez (amostra de dados, mesma contagem de tabelas que prod):
+
+```powershell
+cd sistema-unico-ducadu
+uv run python scripts/mirror_neon_dev_public_from_prod.py
+uv run python scripts/apply_app_sql.py --dev
+```
+
+Ver `sistema-unico-ducadu/scripts/README-migrations.md` (seção espelho `public.*`).
+
 ### Deploy de código na dev
 
 Actions → **Deploy dev** (`workflow_dispatch`, branch = código a publicar) — job `ingest-saipos-dev` sem tocar produção.
 
 ### Smoke no staging
 
-Depois de migrations `019`/`020`/`025` no Neon dev:
+Depois de migrations `019`/`020`/`025` no Neon dev, **dois** invokes (vendas + caixas). Salve os JSON localmente (gitignored), ex. `invoke-sales-dev-smoke.json` / `invoke-cashiers-dev-smoke.json`.
+
+**Vendas** (`ingest_job.main` — sales, items, status histories):
+
+```json
+{"incremental": false, "start_date": "2026-12-13", "end_date": "2026-12-13", "stores": ["botafogo"]}
+```
+
+```bash
+aws lambda invoke --region sa-east-1 --function-name ingest-saipos-dev \
+  --cli-read-timeout 300 --payload file://invoke-sales-dev-smoke.json out-sales.json
+```
+
+**Caixas**:
 
 ```json
 {"action": "ingest_cashiers", "lookback_days": 3}
@@ -40,10 +63,10 @@ Depois de migrations `019`/`020`/`025` no Neon dev:
 
 ```bash
 aws lambda invoke --region sa-east-1 --function-name ingest-saipos-dev \
-  --cli-read-timeout 300 --payload file://invoke-cashiers-smoke.json out.json
+  --cli-read-timeout 300 --payload file://invoke-cashiers-dev-smoke.json out-cashiers.json
 ```
 
-Conferir `app.caixa_sessao` no dev e a tela **Frente de Caixa** em `sistema.lucaseleal.com.br`.
+Conferir Neon dev (`public.sales` no dia do smoke, `app.caixa_sessao`) e telas no staging.
 
 ### iFood
 
