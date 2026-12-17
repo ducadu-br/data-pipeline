@@ -42,9 +42,13 @@ Actions → **Deploy dev** (`workflow_dispatch`, branch = código a publicar) �
 
 ### Smoke no staging
 
-Depois de migrations `019`/`020`/`025` no Neon dev, **dois** invokes (vendas + caixas) — ver payloads em `invoke-sales-dev-smoke.json` e `invoke-cashiers-dev-smoke.json`.
+Depois de migrations `019`/`020`/`025` no Neon dev, **dois** invokes (vendas + caixas). Salve os JSON localmente (gitignored), ex. `invoke-sales-dev-smoke.json` / `invoke-cashiers-dev-smoke.json`.
 
 **Vendas** (`ingest_job.main` — sales, items, status histories):
+
+```json
+{"incremental": false, "start_date": "2026-12-13", "end_date": "2026-12-13", "stores": ["botafogo"]}
+```
 
 ```bash
 aws lambda invoke --region sa-east-1 --function-name ingest-saipos-dev \
@@ -52,6 +56,10 @@ aws lambda invoke --region sa-east-1 --function-name ingest-saipos-dev \
 ```
 
 **Caixas**:
+
+```json
+{"action": "ingest_cashiers", "lookback_days": 3}
+```
 
 ```bash
 aws lambda invoke --region sa-east-1 --function-name ingest-saipos-dev \

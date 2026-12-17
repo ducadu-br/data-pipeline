@@ -1,0 +1,3 @@
+-- 010 (Etapa 5): tempos Motolink/Saipos gravados em app.central_tempo (migration 027 do sistema-unico-ducadu).
+-- O job de ingest usa o mesmo Neon; implementação no repositório sistema-unico-ducadu (Lambda PUT lote) ou job futuro no data-pipeline.
+-- Nenhuma alteração no schema public neste arquivo.
